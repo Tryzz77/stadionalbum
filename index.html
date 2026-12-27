@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mein Stadionalbum</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Persönliches Album für Stadionbesuche: Tickets, Fotos, Ergebnisse und gesammelte Stadien.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stadionalbum">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no,date=no,address=no">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#eef0f1">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#0f1113">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main id="app"><p class="lade"><img src="logo.svg" alt="" width="96" height="96">Dein Album wird geöffnet …</p></main>
+<nav id="nav" aria-label="Hauptbereiche"></nav>
+<dialog id="gross" aria-label="Bild groß ansehen"><button data-do="zu" class="rund" aria-label="Schließen">×</button><div class="zoom"><img alt=""></div></dialog>
+<dialog id="frage"><p></p><div class="zwei"><button data-do="nein" class="knopf leise">Abbrechen</button><button data-do="ja" class="knopf warn">Löschen</button></div></dialog>
+<div id="meldung" role="status"></div>
+<script src="daten.js"></script>
+<script src="stadien.js"></script>
+<script src="modelle.js"></script>
+<script src="veltins.js"></script>
+<script src="zeichnen.js"></script>
+<script src="lokal.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

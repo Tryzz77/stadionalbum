@@ -1,0 +1,42 @@
+/* Ablauftest im Browser: node tests/ablauf.js [Ordner für Bildschirmfotos]
+   Braucht Playwright; CHROME kann auf eine vorhandene Chrome-Datei zeigen. */
+const {chromium}=require(process.env.PLAYWRIGHT||'playwright');const http=require('http'),fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert');
+const R=path.join(__dirname,'..'),AUS=process.argv[2],P='/stadionalbum/',TMP=fs.mkdtempSync(os.tmpdir()+'/album-');
+const ART={'.html':'text/html','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=path.join(R,u===P?'index.html':u.slice(P.length));if(!u.startsWith(P)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':ART[path.extname(f)]||'application/octet-stream'});r.end(fs.readFileSync(f))});
+const TEAMS=[['Bayer 04 Leverkusen',10,1,3],['SC Freiburg',9,3,2],['Borussia Dortmund',9,3,2],['FC Bayern München',8,5,1],['RB Leipzig',8,1,5],['FC Augsburg',6,3,5],['SV 07 Elversberg',6,2,6],['Eintracht Frankfurt',5,5,4],['SV Werder Bremen',5,4,5],['TSG Hoffenheim',5,4,5],['1. FC Köln',4,5,5],['1. FSV Mainz 05',4,5,5],['VfB Stuttgart',4,5,5],['Hamburger SV',4,5,5],['SC Paderborn 07',3,4,7],['FC Schalke 04',3,4,7],['1. FC Union Berlin',1,4,9],['Borussia Mönchengladbach',1,3,10]];
+const LIGA=TEAMS.map(([teamName,won,draw,lost])=>({teamName,won,draw,lost,matches:14,points:won*3+draw,goals:20,opponentGoals:20}));
+(async()=>{await new Promise(f=>srv.listen(0,f));const URL_=`http://localhost:${srv.address().port}${P}`;
+const b=await chromium.launch({executablePath:process.env.CHROME||undefined}),err=[];
+const neu=async(x={})=>{const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,isMobile:true,acceptDownloads:true,...x});await c.addInitScript(()=>{navigator.share=undefined;navigator.canShare=undefined});await c.route('https://api.openligadb.de/**',r=>r.fulfill({json:LIGA,headers:{'access-control-allow-origin':'*'}}));const p=await c.newPage();p.setDefaultTimeout(10000);p.on('pageerror',e=>err.push(e.stack));p.on('console',m=>m.type()==='error'&&err.push(m.text()+' '+m.location().url));p.on('request',q=>{if(/^http/.test(q.url())&&!q.url().startsWith(URL_)&&!q.url().includes('openligadb'))err.push('fremde Anfrage '+q.url())});return[c,p]};
+const foto=async(p,n)=>{await p.waitForTimeout(400);if(AUS)await p.screenshot({path:path.join(AUS,n+'.png')})};
+const bilder=p=>p.$$eval('#app article img, .fotos img, .ticketbild img',a=>Promise.all(a.map(async i=>{i.loading='eager';await i.decode();return i.naturalWidth})));
+const[c,p]=await neu();
+await p.goto(URL_);await p.waitForSelector('.knopf');await foto(p,'1-leer');
+// Besuch mit zwei Fotos und PDF-Ticket
+const png=path.join(R,'icons/icon-512.png'),pdf=TMP+'/ticket.pdf';{const q=await b.newPage();await q.setContent('<h1>Ticket Block 13</h1>');fs.writeFileSync(pdf,await q.pdf({width:'400px',height:'200px'}));await q.close()}
+await p.click('.plus');await p.fill('#suche','schalke dortmund 2022');await p.waitForSelector('.treffer button');await p.click('.treffer button >> nth=0');
+await p.setInputFiles('[data-datei=fotos]',[png,path.join(R,'icons/icon-192.png')]);await p.waitForFunction(()=>document.querySelectorAll('#dateien .fotos>div').length===2);
+await p.setInputFiles('[data-datei=ticket]',pdf);await p.waitForSelector('#dateien img[alt="Dein Ticket"]');
+await p.fill('#f-block','13');await p.click('form .knopf:has-text("Besuch speichern")');await p.waitForSelector('article');await foto(p,'2-besuch');
+await p.reload();await p.waitForSelector('article');let l=await bilder(p);assert(l.length>=3&&l.every(w=>w>0),'Bilder nach Neuladen '+l);
+let[d]=await Promise.all([p.waitForEvent('download'),p.click('[data-do=pdfauf]')]);assert.equal(fs.readFileSync(await d.path()).subarray(0,4).toString(),'%PDF');
+// Tabelle
+await p.click('#nav [data-geh=zahlen]');await p.click('text=Bundesliga-Tabelle');await p.waitForFunction(()=>/OpenLigaDB/.test(document.querySelector('#app').textContent));assert.equal(await p.$$eval('.tab tbody tr',a=>a.length),18);await foto(p,'3-tabelle');
+// Sicherung erstellen
+await p.click('#nav [data-geh=zahlen]');await p.click('[data-do=zahlen], .chip:has-text("Meine")').catch(()=>{});if(!await p.$('[data-do=sicherung]')){await p.goto(URL_+'#zahlen');await p.reload()}
+await p.click('[data-do=sicherung]');await p.waitForSelector('[data-do=sichergeben]');[d]=await Promise.all([p.waitForEvent('download'),p.click('[data-do=sichergeben]')]);
+const zip=TMP+'/'+d.suggestedFilename();await d.saveAs(zip);await p.waitForSelector('text=Letzte Sicherung');await p.locator('.sicher').scrollIntoViewIfNeeded();await p.waitForTimeout(4500);await foto(p,'4-sicherung');
+// Offline
+await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller);await c.setOffline(true);const vorher=err.length;await p.goto(URL_+'#tickets');await p.reload();await p.waitForSelector('.karte,.zeile');assert(await p.evaluate(()=>document.fonts.load('16px Archivo').then(f=>f.length)));err.length=vorher;await c.setOffline(false);
+// Sicherung auf einem anderen Gerät einspielen
+const[c2,q]=await neu({colorScheme:'dark'});await q.goto(URL_+'#zahlen');await q.waitForSelector('.sicher');
+await q.setInputFiles('[data-datei=sicherung]',png);await q.waitForSelector('#meldung.da:has-text("keine Sicherung")');
+await q.setInputFiles('[data-datei=sicherung]',zip);await q.waitForSelector('#frage[open]');await foto(q,'5-einspielen');await q.click('[data-do=ja]');await q.waitForSelector('#meldung.da:has-text("eingespielt")');
+await q.goto(URL_+'#tickets');await q.reload();await q.click('.karte,.zeile');await q.waitForSelector('article');l=await bilder(q);assert(l.length>=3&&l.every(w=>w>0),'Bilder nach Einspielen '+l);
+// Löschen räumt auch die Bilder weg
+await q.click('text=Bearbeiten');await q.click('text=Besuch löschen');await q.click('[data-do=ja]');await q.waitForTimeout(400);
+assert.deepEqual(await q.evaluate(()=>new Promise(f=>{const o=indexedDB.open('stadionalbum');o.onsuccess=()=>{const t=o.result.transaction(['eintraege','bilder']),a=t.objectStore('eintraege').count(),z=t.objectStore('bilder').count();t.oncomplete=()=>f([a.result,z.result])}})),[0,0]);
+// Hinweis im Browser des iPhones
+const[,s]=await neu({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari'});await s.goto(URL_);await s.waitForSelector('.hinweis:has-text("Home-Bildschirm")');await foto(s,'6-safari');
+assert.deepEqual(err,[]);console.log('Alles in Ordnung.',zip);await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)});
