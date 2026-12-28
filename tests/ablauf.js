@@ -24,8 +24,8 @@ let[d]=await Promise.all([p.waitForEvent('download'),p.click('[data-do=pdfauf]')
 // Sammelkarte: Foto verschieben, vergrößern, Datei in 10 x 15 cm
 await p.click('text=Sammelkarte zum Drucken');await p.waitForSelector('.wahlfotos');await p.waitForTimeout(700);
 const punkt=()=>p.$eval('#druck',c=>c.toDataURL().length),v0=await punkt();await p.fill('#dzoom','2');const k0=await p.locator('#druck').boundingBox();await p.mouse.move(k0.x+100,k0.y+60);await p.mouse.down();await p.mouse.move(k0.x+140,k0.y+90,{steps:4});await p.mouse.up();await p.waitForTimeout(100);assert.notEqual(await punkt(),v0);
-[d]=await Promise.all([p.waitForEvent('download'),p.click('#druckgeben')]);{const j=fs.readFileSync(await d.path());assert.equal(j.readUInt16BE(0),0xFFD8);assert.equal(j.readUInt16BE(14),610);let i=2;while(j[i+1]!==0xC0)i+=2+j.readUInt16BE(i+2);assert.deepEqual([j.readUInt16BE(i+7),j.readUInt16BE(i+5)],[2400,3600])}
-await foto(p,'7-karte');await p.click('[data-do=zurueck]');await p.waitForSelector('article');
+for(const[art,B,H]of[['ticket',2400,3600],['plakat',2400,3600],['eintritt',3600,2400],['abzug',2400,3600],['sammelbild',2400,3600]]){await p.click(`[data-w=${art}]`);[d]=await Promise.all([p.waitForEvent('download'),p.click('#druckgeben')]);const j=fs.readFileSync(await d.path());assert.equal(j.readUInt16BE(0),0xFFD8);assert.equal(j.readUInt16BE(14),610);let i=2;while(j[i+1]!==0xC0)i+=2+j.readUInt16BE(i+2);assert.deepEqual([j.readUInt16BE(i+7),j.readUInt16BE(i+5)],[B,H],art)}
+await foto(p,'7-karte');await p.click('[data-w=eintritt]');await foto(p,'8-quer');await p.reload();await p.waitForSelector('[data-w=eintritt][aria-pressed=true]');await p.click('[data-do=zurueck]');await p.waitForSelector('article');
 // Tabelle
 await p.click('#nav [data-geh=zahlen]');await p.click('text=Bundesliga-Tabelle');await p.waitForFunction(()=>/OpenLigaDB/.test(document.querySelector('#app').textContent));assert.equal(await p.$$eval('.tab tbody tr',a=>a.length),18);await foto(p,'3-tabelle');
 // Sicherung erstellen

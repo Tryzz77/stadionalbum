@@ -179,8 +179,13 @@ body.voll #meldung{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
 .bau3 .rp{stroke:color-mix(in oklab,var(--h) 22%,#fff);stroke-width:2}.bau3 .rp0{stroke:var(--d);stroke-width:2.8}
 
 .sicher p{margin:0 0 12px}.sicher .knopf+.knopf{margin-top:8px}
-/* Sammelkarte */
-#druck{display:block;height:min(62vh,calc((100vw - 32px)*1.5));aspect-ratio:2/3;margin:0 auto;border-radius:3px;box-shadow:0 0 0 1px var(--lin),0 6px 22px #0003;touch-action:none}
+/* Sammelkarten */
+#druck{--r:1.5;display:block;height:min(50vh,calc((100vw - 32px)*var(--r)));aspect-ratio:1/var(--r);max-width:100%;margin:0 auto;border-radius:3px;box-shadow:0 0 0 1px var(--lin),0 6px 22px #0003}
+.wt{margin:20px 0 10px}
+.designs{align-items:flex-end;gap:14px}.designs button{flex:none;display:grid;gap:7px;justify-items:center;font-size:13px;font-weight:600;color:var(--mut);padding:4px 4px 0}
+.designs canvas{height:96px;border-radius:2px;box-shadow:0 0 0 1px var(--lin)}.designs [data-w=eintritt] canvas{height:64px}
+.designs [aria-pressed=true]{color:var(--ink)}.designs [aria-pressed=true] canvas{outline:3px solid var(--ink);outline-offset:2px}
 #regler{margin-top:16px}#regler input{appearance:auto;-webkit-appearance:auto;padding:0;border:0;background:none;min-height:36px;accent-color:var(--ink)}
-.wahlfotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.wahlfotos button{text-align:center;width:64px;height:64px;border-radius:6px;overflow:hidden;background:var(--fl);font-size:13px;font-weight:600;line-height:1.2;box-shadow:inset 0 0 0 1px var(--lin)}
+.wahlfotos{display:flex;flex-wrap:wrap;gap:8px}.wahlfotos button{text-align:center;width:64px;height:64px;border-radius:6px;overflow:hidden;background:var(--fl);font-size:13px;font-weight:600;line-height:1.2;box-shadow:inset 0 0 0 1px var(--lin)}
 .wahlfotos img{width:100%;height:100%;object-fit:cover;display:block}.wahlfotos [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#druckgeben{position:sticky;bottom:-28px;margin-top:18px;z-index:2;box-shadow:0 0 0 10px var(--bg),0 50px 0 10px var(--bg)}

@@ -112,32 +112,39 @@ function vBesuch(id){
  <button class="block" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px" data-geh="stadion-${esc(b.stadion)}"><span><b>${esc(s.name)}</b><br><span class="mut">${[esc(s.ort),nr&&`${s.ort?'dein':'Dein'} ${nr}. Besuch dort`].filter(Boolean).join(', ')}</span></span><span class="mini" style="${farbe(farbVon(b.stadion))}">${zeichnung(b.stadion)}</span></button>
  ${!demo&&(!b.fotos?.length||!b.ticket)?`<button class="knopf leise" style="margin-top:12px" data-geh="bearbeiten-${esc(id)}">${!b.fotos?.length&&!b.ticket?'Fotos und Ticket':b.ticket?'Fotos':'Ticket'} hinzufügen</button>`:''}`}
 
-// ---------- Sammelkarte 10 × 15 cm ----------
+// ---------- Sammelkarten 10 × 15 cm ----------
 let DK=null;
+// Zuletzt gewähltes Design je Besuch, für neue Besuche das letzte überhaupt
+const wahlDesign={lies(id){let m={};try{m=JSON.parse(localStorage.getItem('stadionalbum-karten'))||{}}catch(e){}const d=m[id]||m.letztes;return Druck.DESIGNS[d]?d:'sammelbild'},
+ merke(id,d){try{const m=JSON.parse(localStorage.getItem('stadionalbum-karten'))||{};localStorage.setItem('stadionalbum-karten',JSON.stringify({...m,[id]:d,letztes:d}))}catch(e){}}};
 function vDruck(id){
  const b=alle().find(x=>x.id===id);if(!b||!war(b))return vBesuch(id);
  const f=b.fotos||[],s=stadion(b.stadion);
- if(DK?.id!==id)DK={id,foto:f.length?0:-1,a:{x:.5,y:.5,zoom:1},bild:null,datei:null,lauf:0};
- DK.k={heim:verein(b.heim),gast:verein(b.gast),tore:b.tore||'',zeile1:datum(b.datum,1)+(b.zeit?`, ${b.zeit} Uhr`:''),wettbewerb:b.wettbewerb||'',stadion:s.name,ort:s.ort||'',bau:{...s,id:b.stadion},
+ if(DK?.id!==id)DK={id,art:wahlDesign.lies(id),foto:f.length?0:-1,a:{x:.5,y:.5,zoom:1},bild:null,datei:null,lauf:0};
+ if(DK.foto>=f.length)DK.foto=f.length-1;
+ DK.k={heim:verein(b.heim),gast:verein(b.gast),tore:b.tore||'',tag:datum(b.datum,1)+(b.zeit?`, ${b.zeit} Uhr`:''),datum:datum(b.datum,1).replace(/^\D+, /,''),zeit:b.zeit||'',saison:b.datum?saison(b.datum):'',wettbewerb:b.wettbewerb||'',stadion:s.name,ort:s.ort||'',bau:{...s,id:b.stadion},
   fakten:[['Block',b.block],['Reihe',b.reihe],['Platz',b.platz],['Halbzeit',b.hz],['Ende',b.zusatz],['Zuschauer',b.zuschauer?Number(b.zuschauer).toLocaleString('de-DE'):'']].filter(x=>x[1]).map(([n,w])=>[n,String(w)])};
  DK.name=`Stadionalbum ${b.datum} ${DK.k.heim.kurz} ${DK.k.gast.kurz}`.replace(/[^\wäöüÄÖÜß -]/g,'')+'.jpg';
  app.innerHTML=`<div class="leiste"><button class="rund" data-do="zurueck" data-w="besuch-${esc(id)}" aria-label="Zurück">${ic('zurueck')}</button></div><h1 style="margin-bottom:14px">Sammelkarte</h1>
- <canvas id="druck" width="800" height="1200" role="img" aria-label="Vorschau der Karte: ${esc(DK.k.heim.kurz)} gegen ${esc(DK.k.gast.kurz)}"></canvas>
- ${f.length?`<div id="regler"${DK.foto<0?' hidden':''}><label for="dzoom">Foto auf der Karte verschieben, hier vergrößern<input id="dzoom" type="range" min="1" max="3" step="0.02" value="${DK.a.zoom}"></label></div>
- <div class="wahlfotos" role="group" aria-label="Bild auswählen">${f.map((x,i)=>`<button data-do="druckfoto" data-w="${i}" aria-pressed="${DK.foto===i}" aria-label="Foto ${i+1}">${img(x,1)}</button>`).join('')}<button data-do="druckfoto" data-w="-1" aria-pressed="${DK.foto<0}">Nur Stadion</button></div>`:`<p class="mut" style="margin:12px 0 0">Mit einem Foto vom Spiel wird die Karte noch persönlicher. Du kannst es beim Besuch unter „Bearbeiten“ hinzufügen.</p>`}
- <button class="knopf" id="druckgeben" style="margin-top:16px" data-do="druckgeben">Sichern oder drucken</button>
- <p class="mut kl" style="margin:12px 0 0">Tippe danach auf „Bild sichern“, um die Karte in deinen Fotos abzulegen, oder auf „Drucken“. Das Bild hat genau das Format 10 × 15 cm. Bestelle es randlos.</p>`;
- if(!f.length)$('#druck').style.touchAction='auto';zieh($('#druck'));DK.geladen=druckBild()}
-async function druckBild(){const d=DK,b=alle().find(x=>x.id===d.id);d.bild=d.datei=d.fertig=null;clearTimeout(d.uhr);const n=++d.lauf;
+ <canvas id="druck" role="img" aria-label="Vorschau der Karte: ${esc(DK.k.heim.kurz)} gegen ${esc(DK.k.gast.kurz)}"></canvas>
+ <h2 class="wt">Design</h2><div class="reihe designs">${Object.entries(Druck.DESIGNS).map(([n,d])=>`<button data-do="design" data-w="${n}" aria-pressed="${DK.art===n}"><canvas data-mini="${n}" width="${d.b}" height="${d.h}"></canvas><span>${d.name}</span></button>`).join('')}</div>
+ ${f.length?`<h2 class="wt">Foto</h2><div class="wahlfotos">${f.map((x,i)=>`<button data-do="druckfoto" data-w="${i}" aria-pressed="${DK.foto===i}" aria-label="Foto ${i+1}">${img(x,1)}</button>`).join('')}<button data-do="druckfoto" data-w="-1" aria-pressed="${DK.foto<0}">Nur Stadion</button></div>
+ <div id="regler"${DK.foto<0?' hidden':''}><label for="dzoom">Foto auf der Karte verschieben, hier vergrößern<input id="dzoom" type="range" min="1" max="3" step="0.02" value="${DK.a.zoom}"></label></div>`:`<p class="mut" style="margin:14px 0 0">Mit einem Foto vom Spiel wird die Karte noch persönlicher. Du kannst es beim Besuch unter „Bearbeiten“ hinzufügen.</p>`}
+ <p class="mut kl" style="margin:14px 0 0">Tippe nach „Sichern oder drucken“ auf „Bild sichern“, um die Karte in deinen Fotos abzulegen, oder auf „Drucken“. Das Bild hat genau das Format 10 × 15 cm.</p>
+ <button class="knopf" id="druckgeben" data-do="druckgeben">Sichern oder drucken</button>`;
+ zieh($('#druck'));DK.geladen=druckBild()}
+async function druckBild(){const d=DK,b=alle().find(x=>x.id===d.id),n=++d.lauf;d.bild=d.datei=d.fertig=null;clearTimeout(d.uhr);
  try{await Druck.laden();if(d.foto>=0&&b.fotos[d.foto]){const i=new Image();i.src=blob(b.fotos[d.foto].id);await i.decode();if(n!==d.lauf)return;d.bild=i}}catch(e){if(n!==d.lauf)return;d.foto=-1;sag('Das Foto ließ sich nicht laden.');if(DK===d&&$('#druck'))return zeig()}
- if(DK===d&&n===d.lauf)druckMalen()}
+ if(DK===d&&n===d.lauf){druckMalen();druckMinis()}}
 // Vorschau sofort, die große Druckdatei erst in Ruhe: so liegt sie beim Tippen schon bereit
-function druckMalen(){const c=$('#druck'),d=DK;if(!c)return;Druck.malen(c,800,d.k,d.bild,d.a);d.datei=d.fertig=null;clearTimeout(d.uhr);d.uhr=setTimeout(()=>druckDatei(d),350)}
-function druckDatei(d){clearTimeout(d.uhr);if(d.datei)return d.datei;const p=d.datei=Druck.datei(d.k,d.bild,{...d.a},d.name);p.then(f=>{if(d.datei===p)d.fertig=f},()=>{if(d.datei===p)d.datei=null});return p}
-function zieh(c){let p=null,r=0;c.onpointerdown=e=>{if(!DK.bild||e.offsetY>c.clientHeight*Druck.FOTO/150)return;p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
- c.onpointermove=e=>{if(!p||!DK.bild)return;const q=Druck.B/c.clientWidth,m=Druck.ausschnitt(DK.bild,DK.a),a=DK.a,um=(w,d,frei)=>frei<-.01?Math.min(1,Math.max(0,w+d*q/frei)):w;
-  a.x=um(a.x,e.clientX-p[0],Druck.B-m.b);a.y=um(a.y,e.clientY-p[1],Druck.FOTO-m.h);p=[e.clientX,e.clientY];cancelAnimationFrame(r);r=requestAnimationFrame(druckMalen)};
- c.onpointerup=c.onpointercancel=()=>{p=null}}
+function druckMalen(){const c=$('#druck'),d=DK;if(!c)return;const D=Druck.DESIGNS[d.art];c.style.setProperty('--r',D.h/D.b);c.style.touchAction=d.bild?'none':'auto';Druck.malen(c,D.b*8,d.art,d.k,d.bild,d.a);d.datei=d.fertig=null;clearTimeout(d.uhr);d.uhr=setTimeout(()=>druckDatei(d),350)}
+function druckMinis(){for(const c of app.querySelectorAll('[data-mini]'))Druck.malen(c,Druck.DESIGNS[c.dataset.mini].b*2.4,c.dataset.mini,DK.k,DK.bild,DK.a)}
+function druckDatei(d){clearTimeout(d.uhr);if(d.datei)return d.datei;const p=d.datei=Druck.datei(d.art,d.k,d.bild,{...d.a},d.name);p.then(f=>{if(d.datei===p)d.fertig=f},()=>{if(d.datei===p)d.datei=null});return p}
+function zieh(c){let p=null,r=0;const D=()=>Druck.DESIGNS[DK.art];
+ c.onpointerdown=e=>{if(!DK.bild)return;const q=D().b/c.clientWidth,x=e.offsetX*q,y=e.offsetY*q,[X,Y,B,H]=D().foto;if(x<X||x>X+B||y<Y||y>Y+H)return;p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!p||!DK.bild)return;const q=D().b/c.clientWidth,F=D().foto,m=Druck.ausschnitt(DK.bild,DK.a,F),a=DK.a,um=(w,d,frei)=>frei<-.01?Math.min(1,Math.max(0,w+d*q/frei)):w;
+  a.x=um(a.x,e.clientX-p[0],F[2]-m.b);a.y=um(a.y,e.clientY-p[1],F[3]-m.h);p=[e.clientX,e.clientY];cancelAnimationFrame(r);r=requestAnimationFrame(druckMalen)};
+ c.onpointerup=c.onpointercancel=()=>{if(p)druckMinis();p=null}}
 
 // ---------- Stadien ----------
 const sammlung=()=>SP.col==='meine'?{name:'Meine Stadien',stadien:stadien().filter(besucht)}:SAMMLUNGEN.find(s=>s.id===SP.col);
@@ -362,6 +369,7 @@ const TUN={
  selbst(){F.offen=true;vForm('',F.start);roll($('#felder'),20)},
  nimm(w){nimm(+w)},sichern(){sichern()},
  abbruch(){const raus=()=>{const z=F?.id?'besuch-'+F.id:'tickets';if(F)loesche(F.frisch);F=null;zurueck(z)};if(F&&(F.geaendert||F.frisch.length))frag('Eingaben verwerfen?',raus,'Verwerfen');else raus()},
+ design(w){DK.art=w;wahlDesign.merke(DK.id,w);for(const b of app.querySelectorAll('.designs button'))b.setAttribute('aria-pressed',b.dataset.w===w);mitteln($('.designs'),1);druckMalen()},
  druckfoto(w){DK.foto=+w;DK.a={x:.5,y:.5,zoom:1};zeig()},
  async druckgeben(){const d=DK;try{if(!d.fertig)sag('Karte wird vorbereitet …');await d.geladen;const f=await druckDatei(d);$('#meldung').classList.remove('da');await Lokal.teilen(f)}catch(e){sag('Die Karte ließ sich nicht sichern. Bitte versuche es noch einmal.')}},
  pdfauf(w){Lokal.teilen(Lokal.datei(w,'Ticket.pdf')).catch(()=>sag('Das PDF ließ sich nicht öffnen.'))},

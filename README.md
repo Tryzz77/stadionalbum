@@ -22,7 +22,7 @@ Settings, Pages, „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
 - `lokal.js`: Speicher auf dem Gerät, Sicherung, Tabelle
 - `daten.js`, `data/spiele.json`: Vereine, Stadien, Spiele
 - `stadien.js`, `modelle.js`, `veltins.js`, `zeichnen.js`: Stadionzeichnungen
-- `druck.js`: Sammelkarte 10 × 15 cm als druckfertiges Bild
+- `druck.js`: Sammelkarten 10 × 15 cm in fünf Designs als druckfertiges Bild
 - `sw.js`: Offline-Betrieb. Bei einer neuen Datei `FILES` ergänzen und die Zahl in `CACHE` erhöhen
 - `tests/ablauf.js`: Ablauftest mit Playwright
 
