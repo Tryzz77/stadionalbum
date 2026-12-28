@@ -59,10 +59,10 @@ let alt='';
 function zeig(){
  const h=wo,[w,...r]=h.split('-'),id=r.join('-');
  alleM=null;const reihen=[...app.querySelectorAll('.reihe')].map(e=>e.scrollLeft);
- document.body.className={karte:'landkarte',eintragen:'voll',bearbeiten:'voll'}[w]||'';
+ document.body.className={karte:'landkarte',eintragen:'voll',bearbeiten:'voll',druck:'voll'}[w]||'';
  nav(w);
  if(!bereit&&!demo){app.innerHTML=`<p class="lade"><img src="logo.svg" alt="" width="96" height="96">${problem?esc(problem):'Dein Album wird geöffnet …'}</p>`;return}
- ({tickets:vTickets,stadien:vStadien,karte:vKarte,zahlen:vZahlen,tabelle:vTabelle,besuch:()=>vBesuch(id),stadion:()=>vStadion(id),eintragen:()=>vForm('',id),bearbeiten:()=>vForm(id)}[w]||vTickets)();
+ ({tickets:vTickets,stadien:vStadien,karte:vKarte,zahlen:vZahlen,tabelle:vTabelle,besuch:()=>vBesuch(id),stadion:()=>vStadion(id),eintragen:()=>vForm('',id),bearbeiten:()=>vForm(id),druck:()=>vDruck(id)}[w]||vTickets)();
  // gleiche Ansicht: Stelle und Filterleiste behalten; neue Ansicht: gemerkte Stelle oder oben
  const R=[...app.querySelectorAll('.reihe')];
  if(alt!==h){app.scrollTop=stelle[h]||0;R.forEach(e=>mitteln(e));wechsel(w)}else R.forEach((e,i)=>{e.scrollLeft=reihen[i]||0;mitteln(e,1)});
@@ -105,11 +105,39 @@ function vBesuch(id){
  const F=[['Block',b.block],['Reihe',b.reihe],['Platz',b.platz],['Halbzeit',b.hz],['Ende',b.zusatz],['Zuschauer',b.zuschauer?Number(b.zuschauer).toLocaleString('de-DE'):'']].filter(x=>x[1]);
  app.innerHTML=`<div class="leiste"><button class="rund" data-do="zurueck" data-w="tickets" aria-label="Zurück">${ic('zurueck')}</button>${demo?'':`<button class="chip" data-geh="bearbeiten-${esc(id)}">Bearbeiten</button>`}</div>
  <article class="karte" style="${farbe(h)}">${muster(s.name)}${karteGross(b,1)}<div class="kerbe"><div class="riss"></div></div>${F.length?`<div class="fakten">${F.map(([a,c])=>`<div><span>${a}</span><b>${esc(c)}</b></div>`).join('')}</div>`:''}<div class="unten"><span>${esc(h.name)}<br>${esc(g.name)}</span><span style="text-align:right">${esc(b.wettbewerb||'')}</span></div></article>
+ ${war(b)?`<button class="knopf leise" style="margin-top:12px" data-geh="druck-${esc(id)}">${ic('karte10',20)}Sammelkarte zum Drucken</button>`:''}
  ${b.fotos?.length?`<section class="block"><h2>Fotos</h2><div class="fotos">${b.fotos.map(f=>`<button data-do="gross" data-w="${esc(f.id)}" aria-label="Foto groß ansehen">${img(f,1)}</button>`).join('')}</div></section>`:''}
  ${b.ticket?`<section class="block"><h2>Ticket</h2>${b.ticket.bild?`<button class="ticketbild" data-do="gross" data-w="${esc(b.ticket.bild)}" aria-label="Ticket groß ansehen"><img alt="Dein Ticket" src="${blob(b.ticket.bild)}"></button>`:''}${b.ticket.pdf?`<button class="knopf leise" style="margin-top:10px" data-do="pdfauf" data-w="${esc(b.ticket.pdf)}">PDF öffnen</button>`:''}</section>`:''}
  ${b.begleitung?`<section class="block"><h2>Mit dabei</h2><p>${esc(b.begleitung)}</p></section>`:''}${b.notiz?`<section class="block"><h2>Notiz</h2><p>${esc(b.notiz)}</p></section>`:''}
  <button class="block" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px" data-geh="stadion-${esc(b.stadion)}"><span><b>${esc(s.name)}</b><br><span class="mut">${[esc(s.ort),nr&&`${s.ort?'dein':'Dein'} ${nr}. Besuch dort`].filter(Boolean).join(', ')}</span></span><span class="mini" style="${farbe(farbVon(b.stadion))}">${zeichnung(b.stadion)}</span></button>
  ${!demo&&(!b.fotos?.length||!b.ticket)?`<button class="knopf leise" style="margin-top:12px" data-geh="bearbeiten-${esc(id)}">${!b.fotos?.length&&!b.ticket?'Fotos und Ticket':b.ticket?'Fotos':'Ticket'} hinzufügen</button>`:''}`}
+
+// ---------- Sammelkarte 10 × 15 cm ----------
+let DK=null;
+function vDruck(id){
+ const b=alle().find(x=>x.id===id);if(!b||!war(b))return vBesuch(id);
+ const f=b.fotos||[],s=stadion(b.stadion);
+ if(DK?.id!==id)DK={id,foto:f.length?0:-1,a:{x:.5,y:.5,zoom:1},bild:null,datei:null,lauf:0};
+ DK.k={heim:verein(b.heim),gast:verein(b.gast),tore:b.tore||'',zeile1:datum(b.datum,1)+(b.zeit?`, ${b.zeit} Uhr`:''),wettbewerb:b.wettbewerb||'',stadion:s.name,ort:s.ort||'',bau:{...s,id:b.stadion},
+  fakten:[['Block',b.block],['Reihe',b.reihe],['Platz',b.platz],['Halbzeit',b.hz],['Ende',b.zusatz],['Zuschauer',b.zuschauer?Number(b.zuschauer).toLocaleString('de-DE'):'']].filter(x=>x[1]).map(([n,w])=>[n,String(w)])};
+ DK.name=`Stadionalbum ${b.datum} ${DK.k.heim.kurz} ${DK.k.gast.kurz}`.replace(/[^\wäöüÄÖÜß -]/g,'')+'.jpg';
+ app.innerHTML=`<div class="leiste"><button class="rund" data-do="zurueck" data-w="besuch-${esc(id)}" aria-label="Zurück">${ic('zurueck')}</button></div><h1 style="margin-bottom:14px">Sammelkarte</h1>
+ <canvas id="druck" width="800" height="1200" role="img" aria-label="Vorschau der Karte: ${esc(DK.k.heim.kurz)} gegen ${esc(DK.k.gast.kurz)}"></canvas>
+ ${f.length?`<div id="regler"${DK.foto<0?' hidden':''}><label for="dzoom">Foto auf der Karte verschieben, hier vergrößern<input id="dzoom" type="range" min="1" max="3" step="0.02" value="${DK.a.zoom}"></label></div>
+ <div class="wahlfotos" role="group" aria-label="Bild auswählen">${f.map((x,i)=>`<button data-do="druckfoto" data-w="${i}" aria-pressed="${DK.foto===i}" aria-label="Foto ${i+1}">${img(x,1)}</button>`).join('')}<button data-do="druckfoto" data-w="-1" aria-pressed="${DK.foto<0}">Nur Stadion</button></div>`:`<p class="mut" style="margin:12px 0 0">Mit einem Foto vom Spiel wird die Karte noch persönlicher. Du kannst es beim Besuch unter „Bearbeiten“ hinzufügen.</p>`}
+ <button class="knopf" id="druckgeben" style="margin-top:16px" data-do="druckgeben">Sichern oder drucken</button>
+ <p class="mut kl" style="margin:12px 0 0">Tippe danach auf „Bild sichern“, um die Karte in deinen Fotos abzulegen, oder auf „Drucken“. Das Bild hat genau das Format 10 × 15 cm. Bestelle es randlos.</p>`;
+ if(!f.length)$('#druck').style.touchAction='auto';zieh($('#druck'));DK.geladen=druckBild()}
+async function druckBild(){const d=DK,b=alle().find(x=>x.id===d.id);d.bild=d.datei=d.fertig=null;clearTimeout(d.uhr);const n=++d.lauf;
+ try{await Druck.laden();if(d.foto>=0&&b.fotos[d.foto]){const i=new Image();i.src=blob(b.fotos[d.foto].id);await i.decode();if(n!==d.lauf)return;d.bild=i}}catch(e){if(n!==d.lauf)return;d.foto=-1;sag('Das Foto ließ sich nicht laden.');if(DK===d&&$('#druck'))return zeig()}
+ if(DK===d&&n===d.lauf)druckMalen()}
+// Vorschau sofort, die große Druckdatei erst in Ruhe: so liegt sie beim Tippen schon bereit
+function druckMalen(){const c=$('#druck'),d=DK;if(!c)return;Druck.malen(c,800,d.k,d.bild,d.a);d.datei=d.fertig=null;clearTimeout(d.uhr);d.uhr=setTimeout(()=>druckDatei(d),350)}
+function druckDatei(d){clearTimeout(d.uhr);if(d.datei)return d.datei;const p=d.datei=Druck.datei(d.k,d.bild,{...d.a},d.name);p.then(f=>{if(d.datei===p)d.fertig=f},()=>{if(d.datei===p)d.datei=null});return p}
+function zieh(c){let p=null,r=0;c.onpointerdown=e=>{if(!DK.bild||e.offsetY>c.clientHeight*Druck.FOTO/150)return;p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!p||!DK.bild)return;const q=Druck.B/c.clientWidth,m=Druck.ausschnitt(DK.bild,DK.a),a=DK.a,um=(w,d,frei)=>frei<-.01?Math.min(1,Math.max(0,w+d*q/frei)):w;
+  a.x=um(a.x,e.clientX-p[0],Druck.B-m.b);a.y=um(a.y,e.clientY-p[1],Druck.FOTO-m.h);p=[e.clientX,e.clientY];cancelAnimationFrame(r);r=requestAnimationFrame(druckMalen)};
+ c.onpointerup=c.onpointercancel=()=>{p=null}}
 
 // ---------- Stadien ----------
 const sammlung=()=>SP.col==='meine'?{name:'Meine Stadien',stadien:stadien().filter(besucht)}:SAMMLUNGEN.find(s=>s.id===SP.col);
@@ -159,16 +187,13 @@ let flug=0;function gleite(f){cancelAnimationFrame(flug);if(matchMedia('(prefers
  let t0=0,war1=0;const z=pins.find(q=>q.id===wahl),c=z?()=>[z.x,z.y]:()=>null,s=t=>{t0=t0||t;const u=Math.min(1,(t-t0)/260),e=1-(1-u)**3;if(!$('#land'))return;zoom(f**(e-war1),c());war1=e;bewege();if(u<1)flug=requestAnimationFrame(s)};flug=requestAnimationFrame(s)}
 const pinListe=()=>[...new Set([...sammlung().stadien,...stadien().filter(besucht)])].filter(k=>stadion(k).x!=null);
 // Stadionzeichnung einmal auf eine Leinwand malen, danach wird sie nur noch verschoben und skaliert
-const lwMerk={},stilMerk={};
+const lwMerk={};
 const grau=f=>{const o=/^oklab\(([\d.]+) \S+ [^\s/)]+(.*)\)$/.exec(f);if(o)return`oklab(${o[1]} 0 0${o[2]})`;const m=/^(rgba?|color)\((?:srgb )?([^)]*)\)/.exec(f);if(!m)return f;const[r,g,b,a=1]=m[2].split(/[\s,/]+/).filter(Boolean).map(Number),k=m[1]==='color'?255:1,y=Math.round((r*.3+g*.59+b*.11)*k);return`rgba(${y},${y},${y},${a})`};
 const lwFarbe=(id,da)=>da?farbVon(id):{farbe:'#8b949b',schrift:'#fff',zweit:'#b9c0c6'},lwKey=(id,da)=>[id,da?lwFarbe(id,da).farbe:'grau',stadion(id).plaetze].join('|');
 function leinwand(id,da){
  const v=lwFarbe(id,da),s=stadion(id),key=lwKey(id,da);if(lwMerk[key])return lwMerk[key];
- const{L,kasten:[x,y,b,t]}=baudaten(s),c=document.createElement('canvas'),q=Math.min(3,devicePixelRatio||1)*150/b,g=c.getContext('2d'),stil=stilMerk[da?v.farbe+v.zweit:'grau']??={};
- const neu=[...new Set(L.map(l=>l[0]))].filter(k=>!stil[k]);if(neu.length){const h=document.createElement('div');h.style.cssText='position:absolute;width:0;height:0;overflow:hidden;'+farbStil(v);h.innerHTML=`<svg class="bau3">${neu.map(k=>`<path class="${k}"/>`).join('')}</svg>`;document.body.append(h);
-  for(const e of h.firstChild.children){const z=getComputedStyle(e);stil[e.getAttribute('class')]={f:da?z.fill:grau(z.fill),s:da?z.stroke:grau(z.stroke),b:parseFloat(z.strokeWidth),o:+z.opacity}}h.remove()}
- c.width=Math.ceil(b*q);c.height=Math.ceil(t*q);g.scale(q,q);g.translate(-x,-y);g.lineJoin=g.lineCap='round';
- for(const[k,d]of L){const z=stil[k],w=new Path2D(d);g.globalAlpha=z.o;if(z.f!=='none'){g.fillStyle=z.f;g.fill(w)}if(z.s!=='none'){g.strokeStyle=z.s;g.lineWidth=z.b;g.stroke(w)}}
+ const{L,kasten:[x,y,b,t]}=baudaten(s),c=document.createElement('canvas'),q=Math.min(3,devicePixelRatio||1)*150/b,g=c.getContext('2d');
+ c.width=Math.ceil(b*q);c.height=Math.ceil(t*q);g.scale(q,q);g.translate(-x,-y);baumalen(g,L,baustil(v,L),da?undefined:grau);
  return lwMerk[key]={c,hoch:t/b}}
 const breite=(()=>{const g=document.createElement('canvas').getContext('2d'),m={};return t=>{g.font='650 13px Archivo,Arial,sans-serif';return m[t]??=g.measureText(t).width+3}})();
 let pins=[],ruhe=0,rahmen=0;
@@ -337,6 +362,8 @@ const TUN={
  selbst(){F.offen=true;vForm('',F.start);roll($('#felder'),20)},
  nimm(w){nimm(+w)},sichern(){sichern()},
  abbruch(){const raus=()=>{const z=F?.id?'besuch-'+F.id:'tickets';if(F)loesche(F.frisch);F=null;zurueck(z)};if(F&&(F.geaendert||F.frisch.length))frag('Eingaben verwerfen?',raus,'Verwerfen');else raus()},
+ druckfoto(w){DK.foto=+w;DK.a={x:.5,y:.5,zoom:1};zeig()},
+ async druckgeben(){const d=DK;try{if(!d.fertig)sag('Karte wird vorbereitet …');await d.geladen;const f=await druckDatei(d);$('#meldung').classList.remove('da');await Lokal.teilen(f)}catch(e){sag('Die Karte ließ sich nicht sichern. Bitte versuche es noch einmal.')}},
  pdfauf(w){Lokal.teilen(Lokal.datei(w,'Ticket.pdf')).catch(()=>sag('Das PDF ließ sich nicht öffnen.'))},
  async sicherung(){sag('Sicherung wird erstellt …');try{paket=await Lokal.packen();zeig();sag('Fertig. Tippe jetzt auf „Sicherung speichern“.')}catch(e){sag(fehlertext(e))}},
  async sichergeben(){try{if(await Lokal.teilen(paket)){Lokal.merke(Object.keys(besuche).length);paket=null;zeig()}}catch(e){sag('Die Sicherung ließ sich nicht speichern.')}},
@@ -344,7 +371,7 @@ const TUN={
  fotoweg(w){const f=F.fotos.splice(+w,1)[0];F.weg.push(f.id,f.t);F.geaendert=1;dateien()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-geh],[data-do]');if(b){if(b.dataset.geh){if(b.dataset.geh===wo&&b.closest('#nav')){app.scrollTo({top:0,behavior:'smooth'});return}if(F&&!wo.startsWith('bearbeiten')&&!b.dataset.geh.startsWith('eintragen'))F=F.geaendert?F:null;geh(b.dataset.geh)}else TUN[b.dataset.do]?.(b.dataset.w)}else if(e.target.closest('#gross img'))$('#gross').classList.toggle('nah')});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;if(f.dataset.form==='besuch')sichern();else if(f.dataset.form==='stadion'){const d=Object.fromEntries(new FormData(f)),id=neueId();if(!d.name.trim())return;if(await speicher('stadien',id,{name:d.name.trim(),ort:d.ort.trim(),plaetze:d.plaetze.replace(/\D/g,'')})){sag('Stadion gespeichert.');geh('stadion-'+id,1)}}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='suche'){F.suche=t.value;clearTimeout(suchT);suchT=setTimeout(suche,160)}else if(F&&t.name&&t.closest('[data-form=besuch]')){F[t.name]=t.value;F.geaendert=1}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dzoom'){DK.a.zoom=+t.value;return druckMalen()}if(t.id==='suche'){F.suche=t.value;clearTimeout(suchT);suchT=setTimeout(suche,160)}else if(F&&t.name&&t.closest('[data-form=besuch]')){F[t.name]=t.value;F.geaendert=1}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.datei)datei(t);
  else if(t.id==='mein'){const v=t.value;if(!db)return sag('Der Speicher auf diesem Gerät ist gerade nicht verfügbar. Bitte öffne die App neu.');try{await db.doc('einstellungen/ich').set({verein:v});ich={verein:v};zeig()}catch(x){sag(fehlertext(x))}}
  else if(t.name==='stadion'&&F){const n=$('#neuort'),a=t.value==='+';n.hidden=!a;n.style.display=a?'':'none'}
