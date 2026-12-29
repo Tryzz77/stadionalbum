@@ -82,7 +82,7 @@ body.landkarte main{padding:0;overflow:hidden}
 #land{position:absolute;inset:0;overflow:hidden}
 #land>svg{width:100%;height:100%}
 #land>svg path{vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
-.lg{fill:light-dark(#f1f3f4,#181b1e);stroke:light-dark(#bcc4ca,#353b41);stroke-width:.8}.lg .de{fill:light-dark(#fff,#262b2f);stroke:none}
+.lg{fill:light-dark(#f1f3f4,#181b1e);stroke:light-dark(#bcc4ca,#353b41);stroke-width:.8}.lg .de{fill:light-dark(#fff,#262b2f);stroke:none}#land>svg .naht{fill:none;stroke:light-dark(#f1f3f4,#181b1e);stroke-width:2.6;vector-effect:none}
 .lw path{fill:none;stroke:light-dark(#a9c6d8,#3a5668);stroke-width:1.2}.lw .seen{fill:light-dark(#cfe0ea,#1c2c36);stroke-width:.6}.lw .bach{stroke-width:.8;opacity:0;transition:opacity .25s}
 .laender{fill:none;stroke:light-dark(#a3acb4,#525a62);stroke-width:.9}.rand{fill:none;stroke:light-dark(#7a858e,#6c757e);stroke-width:1.3}
 #land[data-stufe=nah] .bach{opacity:1}#land[data-stufe=nah] .fluss{stroke-width:1.8}#land[data-stufe=nah] .laender{stroke-width:1.3}
@@ -105,7 +105,7 @@ body.landkarte main{padding:0;overflow:hidden}
 .pin i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--fl);border:1.6px solid var(--mut)}
 .pin.da i{left:-10px;top:-10px;width:20px;height:20px;border:1.2px solid var(--ink)}.pin u{position:absolute;inset:5.4px;border-radius:50%}
 .pin.wahl i{outline:2px solid var(--ink);outline-offset:4px}
-.pin canvas{position:absolute;left:0;top:0;transform-origin:center;will-change:transform}
+.pin canvas{position:absolute;left:0;top:0;transform-origin:center;will-change:transform;transition:opacity .2s;animation:auf .2s}@keyframes auf{from{opacity:0}}.pin i{transition:opacity .2s}
 .pin span{position:absolute;white-space:nowrap;font:450 13px/18px Archivo,Arial,sans-serif;color:var(--mut);opacity:0;transition:opacity .13s;text-shadow:0 0 2px var(--hof),0 0 2px var(--hof),0 0 3px var(--hof),0 0 3px var(--hof);--hof:light-dark(#fff,#0f1113)}
 .pin.da span{font-weight:650;color:var(--ink)}.pin span.an{opacity:1}
 .pin .rechts{left:13px;top:-9px}.pin .links{right:13px;top:-9px}.pin .unten,.pin .ueber{left:0;transform:translateX(-50%)}

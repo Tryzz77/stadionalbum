@@ -170,7 +170,7 @@ function vStadion(id){
 // ---------- Karte ----------
 const DE=[606,781,206,262],EU=[290,610,820,740];let sicht=null,wahl='',setzId='';
 function vKarte(){
- app.innerHTML=`<div id="land" class="see"><svg aria-hidden="true"><g class="lg">${KARTE.eu.map(d=>`<path d="${d}"/>`).join('')}<path class="de" d="${KARTE.de}"/></g><g class="lw"><path class="seen" d="${LANDKARTE.seen}"/><path class="fern" d="${LANDKARTE.fern}"/><path class="bach" d="${LANDKARTE.baeche}"/><path class="fluss" d="${LANDKARTE.fluesse}"/></g><path class="laender" d="${LANDKARTE.laender}"/><path class="rand" d="${KARTE.de}"/></svg><div id="orte" aria-hidden="true"></div><div id="pins" role="group" aria-label="Landkarte mit Stadien"></div><div class="kk"><h1>${setzId?'Tippe auf den Ort':'Karte'}</h1>${setzId?`<p>${esc(stadion(setzId).name)} wird dort gesetzt.</p>`:sammelChips()}</div><div class="kz"><button class="rund txt" data-do="sicht" data-w="${SP.eu?'de':'eu'}">${SP.eu?'Deutschland':'Europa'}</button><button class="rund" style="justify-self:end" data-do="nah" data-w=".6" aria-label="Näher">+</button><button class="rund" style="justify-self:end" data-do="nah" data-w="1.65" aria-label="Weiter weg">−</button></div><div class="kd"></div></div>`;
+ app.innerHTML=`<div id="land" class="see"><svg aria-hidden="true"><g class="lg">${KARTE.eu.map(d=>`<path d="${d}"/>`).join('')}<path class="naht" d="${LANDKARTE.naht}"/><path class="de" d="${KARTE.de}"/></g><g class="lw"><path class="seen" d="${LANDKARTE.seen}"/><path class="fern" d="${LANDKARTE.fern}"/><path class="bach" d="${LANDKARTE.baeche}"/><path class="fluss" d="${LANDKARTE.fluesse}"/></g><path class="laender" d="${LANDKARTE.laender}"/><path class="rand" d="${KARTE.de}"/></svg><div id="orte" aria-hidden="true"></div><div id="pins" role="group" aria-label="Landkarte mit Stadien"></div><div class="kk"><h1>${setzId?'Tippe auf den Ort':'Karte'}</h1>${setzId?`<p>${esc(stadion(setzId).name)} wird dort gesetzt.</p>`:sammelChips()}</div><div class="kz"><button class="rund txt" data-do="sicht" data-w="${SP.eu?'de':'eu'}">${SP.eu?'Deutschland':'Europa'}</button><button class="rund" style="justify-self:end" data-do="nah" data-w=".6" aria-label="Näher">+</button><button class="rund" style="justify-self:end" data-do="nah" data-w="1.65" aria-label="Weiter weg">−</button></div><div class="kd"></div></div>`;
  const feld=$('#pins');if(!sicht)sicht=[...DE];
  const P=new Map();let bewegt=0;
  const pt=(X,Y)=>{const r=feld.getBoundingClientRect(),m=mass();return[(X-r.left)*m.k+m.x,(Y-r.top)*m.k+m.y]};
@@ -193,6 +193,8 @@ const anker=c=>{const k=mass().k;let n=null,d0=38;for(const q of pins){const d=M
 let flug=0;function gleite(f){cancelAnimationFrame(flug);if(matchMedia('(prefers-reduced-motion:reduce)').matches){zoom(f);return bewege()}
  let t0=0,war1=0;const z=pins.find(q=>q.id===wahl),c=z?()=>[z.x,z.y]:()=>null,s=t=>{t0=t0||t;const u=Math.min(1,(t-t0)/260),e=1-(1-u)**3;if(!$('#land'))return;zoom(f**(e-war1),c());war1=e;bewege();if(u<1)flug=requestAnimationFrame(s)};flug=requestAnimationFrame(s)}
 const pinListe=()=>[...new Set([...sammlung().stadien,...stadien().filter(besucht)])].filter(k=>stadion(k).x!=null);
+// Ausgleich, damit jeder Baukörper gleich groß wirkt (Masten, Vorplätze und Schatten zählen beim Bildmaß mit)
+const GLEICH={'hoffenheim-alt':1.32,verl:1.3,'koeln-hoehe':1.28,aspach:1.27,jena:1.27,'hannover-eil':1.25,lotte:1.25,oberhausen:1.25,unterhaching:1.25,'freiburg-alt':1.23,gelsenkirchen:1.22,wuerzburg:1.22,elversberg:1.2,wuppertal:1.2,muenster:1.19,'koeln-sued':1.17,meppen:1.17,sandhausen:1.17,schweinfurt:1.16,zwickau:1.16,krefeld:1.14,ulm:1.14,aalen:1.13,duisburg:1.13,'frankfurt-fsv':1.13,freiburg:1.13,sinsheim:1.13,cottbus:1.12,braunschweig:1.1,'hamburg-mill':1.1,heidenheim:1.1,'mainz-alt':1.1,saarbruecken:1.1,augsburg:1.09,darmstadt:1.09,kiel:1.09,offenbach:1.09,leverkusen:1.07,mannheim:1.07,paderborn:1.06,'berlin-oly':1.04,'berlin-union':1.04,fuerth:1.04,halle:1.04,'muenchen-gruen':1.04,wien:1.04,glasgow:.96,'istanbul-fb':.96,muenchen:.96,barcelona:.95,hannover:.95,'istanbul-gs':.95,kaiserslautern:.95,amsterdam:.94,bielefeld:.94,lissabon:.94,'london-spurs':.94,mailand:.94,rotterdam:.94,'hamburg-vps':.93,'london-arsenal':.93,'madrid-real':.93,'manchester-ot':.93,neapel:.93,paris:.93,stuttgart:.93,'manchester-city':.92,'madrid-atl':.91,marseille:.91,porto:.91,turin:.91,leipzig:.9,'london-wembley':.9};
 // Stadionzeichnung einmal auf eine Leinwand malen, danach wird sie nur noch verschoben und skaliert
 const lwMerk={};
 const grau=f=>{const o=/^oklab\(([\d.]+) \S+ [^\s/)]+(.*)\)$/.exec(f);if(o)return`oklab(${o[1]} 0 0${o[2]})`;const m=/^(rgba?|color)\((?:srgb )?([^)]*)\)/.exec(f);if(!m)return f;const[r,g,b,a=1]=m[2].split(/[\s,/]+/).filter(Boolean).map(Number),k=m[1]==='color'?255:1,y=Math.round((r*.3+g*.59+b*.11)*k);return`rgba(${y},${y},${y},${a})`};
@@ -203,7 +205,9 @@ function leinwand(id,da){
  c.width=Math.ceil(b*q);c.height=Math.ceil(t*q);g.scale(q,q);g.translate(-x,-y);baumalen(g,L,baustil(v,L),da?undefined:grau);
  return lwMerk[key]={c,hoch:t/b}}
 const breite=(()=>{const g=document.createElement('canvas').getContext('2d'),m={};return t=>{g.font='650 13px Archivo,Arial,sans-serif';return m[t]??=g.measureText(t).width+3}})();
-let pins=[],ruhe=0,rahmen=0;
+// Fehlende Stadien treten deckend zurück, damit weder Flüsse noch Nachbarn durchscheinen
+const dunkel=matchMedia('(prefers-color-scheme:dark)');dunkel.addEventListener('change',()=>{for(const q of pins){q.c?.remove();q.c=null}if($('#pins'))setze()});
+let pins=[],paare=[],ruhe=0,rahmen=0;
 // Baut die Punkte neu auf (andere Liste, neue Daten, andere Auswahl)
 function male(){
  const feld=$('#pins');if(!feld)return;const vor=Object.fromEntries(pins.map(q=>[q.id,q])),L=pinListe();
@@ -211,8 +215,8 @@ function male(){
   if(!q||q.sig!==sig){q?.el.remove();const el=document.createElement('div');el.className='pin'+(da?' da':'');el.innerHTML=`<i${da?` style="background:${v.farbe}"`:''}>${da?`<u style="background:${v.zweit===v.farbe?v.schrift:v.zweit}"></u>`:''}</i><span></span>`;feld.append(el);q={id,sig,da,el,i:el.firstChild,s:el.lastChild,lage:'',w:0,t:0}}
   delete vor[id];q.x=s.x;q.y=s.y;q.name=s.name;q.ort=s.ort;q.el.classList.toggle('wahl',id===wahl);q.el.style.zIndex=Math.round((da?2000:0)+(1500-s.y));return q});
  for(const k in vor)vor[k].el.remove();
- // Abstand zum nächsten Nachbarn bestimmt, wie groß eine Zeichnung werden darf
- for(const q of pins){q.nah=99;for(const o of pins)if(o!==q)q.nah=Math.min(q.nah,Math.max(.45,Math.hypot(q.x-o.x,q.y-o.y)))}
+ // Paare, die sich beim Zeichnen berühren können
+ paare=[];pins.forEach((a,i)=>{for(let j=0;j<i;j++)if(Math.hypot(a.x-pins[j].x,a.y-pins[j].y)<22)paare.push([a,pins[j]])});
  setze();namen();
 const kd=$('.kd'),kz=$('.kz');if(wahl&&stadion(wahl).x!=null){const s=stadion(wahl),n=inStadion(wahl).length;kd.innerHTML=`<div class="zeile" style="${farbe(farbVon(wahl))}"><span class="bild">${bildFeld(wahl)}</span><button class="mitte" data-geh="stadion-${esc(wahl)}"><b>${esc(s.name)}</b><span>${esc(s.ort)}</span><span>${n?n+(n===1?'\u00a0Besuch':'\u00a0Besuche'):besucht(wahl)?'früher besucht':'fehlt noch'}, ansehen</span></button><button data-do="wahlweg" aria-label="Auswahl schließen" style="font-size:26px;text-align:center">×</button></div>`;kz.style.marginBottom='90px'}else{kd.innerHTML='';kz.style.marginBottom=''}}
 const bewege=()=>{if(!rahmen)rahmen=requestAnimationFrame(()=>{rahmen=0;if($('#pins'))setze(1)})};
@@ -222,12 +226,15 @@ function setze(laeuft){
  const m=mass(),W=m.w/m.k,H=m.h/m.k;$('#land svg').setAttribute('viewBox',`${m.x} ${m.y} ${m.w} ${m.h}`);
  for(const q of pins){q.px=(q.x-m.x)/m.k;q.py=(q.y-m.y)/m.k}
  orteSetzen(m,laeuft);
- const B=pins.filter(q=>q.da);for(let n=0;n<6;n++)for(let i=0;i<B.length;i++)for(let j=0;j<i;j++){const a=B[i],b=B[j];let dx=a.px-b.px,dy=a.py-b.py,d=Math.hypot(dx,dy);if(d<17){if(d<.01){dx=d=1;dy=0}const e=(17-d)/2/d;a.px+=dx*e;a.py+=dy*e;b.px-=dx*e;b.py-=dy*e}}
+ // Alle Zeichnungen sind bei gleichem Zoom gleich groß. Wo es eng wird, rücken sie auseinander statt zu schrumpfen
+ const S=Math.min(120,44*(.2/m.k)**.56),t=setzId?0:Math.min(1,Math.max(0,(S-41)/6)),da=t===1?1:0;
+ for(const q of pins){q.w=S*(GLEICH[q.id]||1);q.t=da}
+ for(let n=0;n<24;n++){let ruhig=1;for(const[a,b]of paare){const p=a.da&&b.da?17*(1-t):0,g=(a.w+b.w)/2*t,nx=p+g*.93,ny=p+g*.74;if(!nx)continue;let dx=(a.px-b.px)/nx,dy=(a.py-b.py)/ny,d=Math.hypot(dx,dy);if(d>=.995)continue;ruhig=0;if(d<.001){dx=d=.001;dy=0}const e=(1-d)/2/d;a.px+=dx*e*nx;a.py+=dy*e*ny;b.px-=dx*e*nx;b.py-=dy*e*ny}if(ruhig)break}
  for(const q of pins){
-  q.w=Math.min(150,9.5/m.k,q.nah*.94/m.k);q.t=setzId?0:Math.min(1,Math.max(0,(q.w-42)/12));const sichtbar=q.px>-90&&q.px<W+90&&q.py>-90&&q.py<H+90;
+  const sichtbar=q.px>-90&&q.px<W+90&&q.py>-90&&q.py<H+90;
   q.ox=q.px-(q.x-m.x)/m.k;q.oy=q.py-(q.y-m.y)/m.k;q.el.style.transform=`translate(${q.px.toFixed(2)}px,${q.py.toFixed(2)}px)`;q.el.style.visibility=sichtbar?'':'hidden';q.i.style.opacity=1-q.t;
-  if(q.t&&sichtbar&&!q.c){const l=leinwand(q.id,q.da);q.c=document.createElement('canvas');q.c.width=l.c.width;q.c.height=l.c.height;q.c.getContext('2d').drawImage(l.c,0,0);q.hoch=l.hoch;q.c.style.width='150px';q.el.prepend(q.c)}
-  if(q.c){q.c.style.opacity=q.t*(q.da?1:.72);q.c.style.transform=`translate(-50%,-50%) scale(${(q.w/150).toFixed(4)})`}
+  if(q.t&&sichtbar&&!q.c){const l=leinwand(q.id,q.da);q.c=document.createElement('canvas');q.c.width=l.c.width;q.c.height=l.c.height;const g=q.c.getContext('2d');g.drawImage(l.c,0,0);if(!q.da){g.globalCompositeOperation='source-atop';g.globalAlpha=dunkel.matches?.36:.16;g.fillStyle=dunkel.matches?'#262b2f':'#fff';g.fillRect(0,0,q.c.width,q.c.height)}q.hoch=l.hoch;q.c.style.width='150px';q.el.prepend(q.c)}
+  if(q.c){q.c.style.opacity=q.t;q.c.style.transform=`translate(-50%,-50%) scale(${(q.w/150).toFixed(4)})`}
   if(mittig(q.lage))q.s.style.top=oberkante(q,q.lage)}
  if(laeuft){const z=[];for(const q of [...pins].sort((a,b)=>b.da-a.da)){if(!q.lage)continue;const k=kasten(q,q.lage,q.text);const zu=z.some(o=>stoss(k,o))||mittig(q.lage)&&q.t<.4||!mittig(q.lage)&&q.t>.6;q.s.classList.toggle('an',!zu);if(!zu)z.push(k)}clearTimeout(ruhe);ruhe=setTimeout(()=>{if($('#pins'))namen()},170)}
 }
@@ -252,7 +259,7 @@ function orteWaehlen(m,W,H,belegt){const Z=belegt.map(b=>b.slice(0,4)),frei=k=>k
  orteSetzen(m)}
 // Verteilt die Namen neu, sobald die Karte ruht. Die bisherige Seite hat Vorrang
 function namen(){
- const m=mass(),W=m.w/m.k,H=m.h/m.k,nah=m.k<.115,belegt=pins.map(q=>{const r=q.da?9:5.5,b=q.t>.5?q.w*.36:r,h=q.t>.5?q.w*.24:r;return[q.px-b,q.py-h,q.px+b,q.py+h,q]}),orteDa=new Set(),O=$('#pins').getBoundingClientRect();
+ const m=mass(),W=m.w/m.k,H=m.h/m.k,nah=m.k<.115,belegt=pins.map(q=>{const r=q.da?9:5.5,b=q.t>.5?q.w*.43:r,h=q.t>.5?q.w*.29:r;return[q.px-b,q.py-h,q.px+b,q.py+h,q]}),orteDa=new Set(),O=$('#pins').getBoundingClientRect();
  for(const e of document.querySelectorAll('.kz button,.kk .chip,.kk h1,.kd .zeile')){const q=e.getBoundingClientRect();belegt.push([q.left-O.left-4,q.top-O.top-2,q.right-O.left+4,q.bottom-O.top+2])}
  const R=[...pins].sort((a,b)=>(b.id===wahl)-(a.id===wahl)||b.da-a.da||!!b.lage-!!a.lage);
  for(const q of R){let neu='',text='';
