@@ -1,4 +1,4 @@
-/* Sammelkarten 10 × 15 cm: Foto, Ticket und Spielinfos in einem druckfertigen Bild, in fünf Designs, sieben weitere in edition.js. Alle Maße in Millimetern. */
+/* Sammelkarten 10 × 15 cm: Foto, Ticket und Spielinfos in einem druckfertigen Bild, in fünf Designs, acht weitere in edition.js. Alle Maße in Millimetern. */
 const Druck=(()=>{
 const PX=24; // 24 Pixel je mm, das sind 610 dpi
 const ENG="'Archivo Schmal'",NORMAL='Archivo',ERSATZ=",'Helvetica Neue',Arial,sans-serif";

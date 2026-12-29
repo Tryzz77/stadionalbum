@@ -25,7 +25,7 @@ Settings, Pages, „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
 - `stadien.js`, `modelle.js`, `veltins.js`, `zeichnen.js`: Stadionzeichnungen
 - `landkarte.js`: Bundesländer, Flüsse, Seen und Orte der Karte
 - `druck.js`: Sammelkarten 10 × 15 cm als druckfertiges Bild
-- `edition.js`: sieben besondere Designs dafür, Königsblau nur bei Schalke-Siegen
+- `edition.js`: acht besondere Designs dafür, Königsblau nur bei Schalke-Siegen
 - `sw.js`: Offline-Betrieb. Bei einer neuen Datei `FILES` ergänzen und die Zahl in `CACHE` erhöhen
 - `tests/ablauf.js`: Ablauftest mit Playwright
 

@@ -1,4 +1,4 @@
-/* Sondereditionen der Sammelkarten: sieben Designs zusätzlich zu druck.js, dessen Helfer sie nutzen. Maße in Millimetern.
+/* Sondereditionen der Sammelkarten: acht Designs zusätzlich zu druck.js, dessen Helfer sie nutzen. Maße in Millimetern.
    Zusätzlich in k: nr (wievielter Besuch), siegNr (wievielter Schalke-Sieg), auswaerts */
 (()=>{
 const{NORMAL,ENG,ERSATZ,feld,wellen,streif,vereine,bild}=Druck.helfer;
@@ -140,6 +140,112 @@ const flutlicht={name:'Flutlicht',b:100,h:150,foto:[0,0,100,88],malen(g,k,foto,a
  T(g,unterz(k),50,134.4,3.1,{w:500,lage:'center',breite:86,fuell:'#e6edf7'});fakten(g,k.fakten,7,139,86,{farbe:'#fff',leise:'#c3cee0',gr:4.2})}};
 function vereineBreit(g,k,neon){const n=[k.heim.kurz,k.gast.kurz],m=()=>n.map(t=>g.measureText(t).width),setz=q=>g.font=`820 ${q}px ${BREIT}${ERSATZ}`;setz(8);let[a,b]=m(),q=8*Math.min(1,81/(a+b));setz(q);[a,b]=m();const x=50-(a+b+5)/2,o={f:BREIT,w:820,fuell:'#fff'};T(g,n[0],x,126.6,q,o);T(g,n[1],x+a+5,126.6,q,o);g.save();schatten(g,neon,1.6);g.strokeStyle=neon;g.lineWidth=.7;linie(g,[x+a+3.6,119.8],[x+a+1.3,127.6]);g.stroke();g.restore()}
 
+/* ---------- Regennacht ---------- */
+// Das Ergebnis ist selbst die Lampenbank: Strahler an zwei Gittermasten, darunter das Stadion bei Nacht im Regen auf nassem Boden
+const rgb=f=>[1,3,5].map(i=>parseInt(f.slice(i,i+2),16)),satt=f=>{const K=rgb(f),m=Math.max(...K);return m<40?0:1-Math.min(...K)/m};
+// Dunkle Vereinsfarbe zum Leuchten bringen, der Farbton bleibt
+const leucht=(f,ziel)=>{const K=rgb(f),q=Math.max(1,ziel/Math.max(...K,1));return'#'+K.map(n=>Math.min(255,Math.round(n*q)).toString(16).padStart(2,'0')).join('')};
+const lampen={};
+function lampe(q,neon,an){const k=q+neon+an;if(lampen[k])return lampen[k];const n=Math.ceil(q*(an?6:2.4)),c=document.createElement('canvas');c.width=c.height=n;const z=c.getContext('2d');z.scale(q,q);const m=n/q/2;
+ if(an){z.fillStyle=rad(z,m,m,0,m,[[0,neon+'b0'],[.22,neon+'5c'],[.55,neon+'18'],[1,neon+'00']]);z.fillRect(0,0,2*m,2*m)}
+ z.fillStyle='#02040a';z.beginPath();z.arc(m,m,.95,0,TAU);z.fill();z.strokeStyle=an?mischen(neon,'#ffffff',.6):'#3a4763';z.lineWidth=.13;z.stroke();
+ if(an){z.fillStyle=rad(z,m,m,0,.88,[[0,'#ffffff'],[.66,'#ffffff'],[.84,mischen(neon,'#ffffff',.82)],[1,mischen(neon,'#ffffff',.35)]]);z.beginPath();z.arc(m,m,.86,0,TAU);z.fill()}
+ else{z.fillStyle=rad(z,m-.2,m-.25,0,.85,[[0,'#33415e'],[.5,'#141d31'],[1,'#080d19']]);z.beginPath();z.arc(m,m,.78,0,TAU);z.fill();z.strokeStyle='#5d6f9455';z.lineWidth=.08;for(const r of[.28,.52]){z.beginPath();z.arc(m,m,r,0,TAU);z.stroke()}z.strokeStyle='#a9bbdd90';z.lineWidth=.12;z.beginPath();z.arc(m,m,.62,3.5,4.6);z.stroke()}
+ return lampen[k]={c,b:n/q}}
+// Welche Lampen leuchten: jede Ziffer als eigener Block, damit alle gleich hoch stehen
+const ziffern={};
+function ziffer(t,b,h){const k=t+b+'x'+h;if(ziffern[k])return ziffern[k];const f=8,c=document.createElement('canvas');c.width=b*f;c.height=h*f;const z=c.getContext('2d',{willReadFrequently:true});z.font=`780 100px ${ENG}${ERSATZ}`;const m=z.measureText(t),l=m.actualBoundingBoxLeft,w=l+m.actualBoundingBoxRight,o=m.actualBoundingBoxAscent,H=o+m.actualBoundingBoxDescent;z.scale(b*f/w,h*f/H);z.fillText(t,l,o);
+ const d=z.getImageData(0,0,c.width,c.height).data,A=[];for(let y=0;y<h;y++)for(let x=0;x<b;x++){let n=0;for(let v=0;v<f;v++)for(let u=0;u<f;u++)n+=d[((y*f+v)*c.width+x*f+u)*4+3]>127;if(n>f*f*.47)A.push([x,y])}const an=(x,y)=>A.some(p=>p[0]===x&&p[1]===y);return ziffern[k]=A.filter(([x,y])=>an(x-1,y)+an(x+1,y)+an(x,y-1)+an(x,y+1)>1)}
+function raster(t,sp,ze){const o=Array(sp*ze).fill(false),Z=[...t],h=ze-2,zahl=Z.filter(c=>c!==':').length,b=Math.min(11,Math.floor((sp-2-3-Z.length+1)/zahl)),br=c=>c===':'?3:c==='1'?Math.round(b*.72):b;let x=Math.round((sp-Z.reduce((a,c)=>a+br(c)+2,-2))/2);if(x<1)return null;
+ for(const c of Z){const P=c===':'?[0,1,2].flatMap(u=>[0,1,2].flatMap(v=>[[u,v+2],[u,v+h-5]])):ziffer(c,br(c),h);for(const[u,v]of P)o[(v+1)*sp+x+u]=true;x+=br(c)+2}return o}
+// Gittermast in leichter Untersicht
+function gitter(g,x,y1,y2,b1,b2,neon,s){const X=(u,t)=>x+u*(b1+(b2-b1)*t)/2,Y=t=>y1+(y2-y1)*t,n=15,T_=i=>1-(1-i/n)**1.12;
+ const zug=(u1,i1,u2,i2,d,f)=>{g.strokeStyle=f;g.lineWidth=d;linie(g,[X(u1,T_(i1)),Y(T_(i1))],[X(u2,T_(i2)),Y(T_(i2))]);g.stroke()};
+ for(let i=0;i<n;i++){zug(-.45,i,.45,i+1,.28,'#0f1829');zug(.45,i,-.45,i+1,.28,'#0f1829')}
+ for(const u of[-.45,.45])zug(u,0,u,n,.45,'#162136');
+ for(let i=0;i<n;i++){zug(-1,i,1,i+1,.42,'#24324d');zug(1,i,-1,i+1,.42,'#1c2840');zug(-1,i,1,i,.5,'#2b3a58')}
+ for(const u of[-1,1]){zug(u,0,u,n,1.05,'#1b263c');const l=u===s;g.save();g.globalAlpha=l?.9:.35;const v=g.createLinearGradient(0,y1,0,y2);v.addColorStop(0,'#ffffff');v.addColorStop(.35,mischen(neon,'#ffffff',.3));v.addColorStop(1,neon+'30');zug(u*.97,0,u*.97,n,.24,v);g.restore()}
+ g.save();g.globalAlpha=.5;for(let i=0;i<n;i++){const t=T_(i);g.fillStyle=lin(g,0,y1,0,y2,['#ffffff',neon+'20']);for(const u of[-1,1]){g.beginPath();g.arc(X(u,t),Y(t),.36,0,TAU);g.fill()}}g.restore()}
+// Stadion bei Nacht: dunkle Hülle mit Lichtkanten, strahlender Rasen
+function nachtbau(g,k,v,breite,neon,nacht){const d=baudaten(k.bau),[x,y,b,h]=d.kasten,q=mass(g)*breite/b,L=helligkeit(v.farbe),grund=L>.72?v.zweit:v.farbe,basis=helligkeit(grund)<.12?mischen(grund,'#6f86ad',.45):grund;
+ const mal=(stil)=>{const c=document.createElement('canvas');c.width=Math.ceil(b*q);c.height=Math.ceil(h*q);const z=c.getContext('2d');z.scale(q,q);z.translate(-x,-y);baumalen(z,d.L,stil);return[c,z]};
+ const S=baustil(v,d.L),R=[mischen(nacht,basis,.08),mischen(nacht,basis,.15),mischen(nacht,basis,.25),mischen(nacht,basis,.36),mischen(mischen(nacht,basis,.46),'#a9bde0',.1),mischen(mischen(nacht,basis,.5),'#c3d2ee',.2)],N={},H={};
+ const rasen={r1:'#0f7a35',r2:'#159043',r3:'#1fae50',r4:'#38c866'};
+ for(const c in S){const s=S[c],o=N[c]={...s},aus={...s,f:s.f==='none'?'none':'#000000',s:s.s==='none'?'none':'#000000',o:s.o>.9?1:0};H[c]=aus;
+  if(rasen[c]){o.f=rasen[c];H[c]={...s,f:rasen[c]}}
+  else if(c==='w'||c==='ww'){o.s='#ffffff';o.o=c==='ww'?1:.75}
+  else if(c==='li'){o.f='#fff6d8';H[c]={...s,f:'#fff6d8'}}
+  else if(c==='z'){o.f=mischen(nacht,/^#/.test(v.zweit)?v.zweit:'#ffffff',.72)}
+  else if(/^(k|k2|vk)$/.test(c)){o.s=mischen(neon,'#ffffff',.2);o.o=.3}
+  else if(c==='kk'){o.s=mischen(neon,'#ffffff',.55);o.o=.8;o.b=s.b*.8}
+  else if(/^(m|mm|se|gz|gzd|rp)$/.test(c)){o.s=mischen(neon,'#ffffff',.62)}
+  else if(c==='pl'){o.f=mischen(nacht,basis,.3);o.o=.75}
+  else if(c==='vt'||c==='vl')o.s='#ffffff';
+  else if(c==='sh')o.o=.5;
+  else if(/^b[kmd]$/.test(c)){H[c]={...s};}
+  else{const t=f=>f==='none'?f:reihe(R,hell(f));o.f=t(s.f);o.s=t(s.s)}}
+ const[c,z]=mal(N),[l]=mal(H);
+ // Lage des Rasens im Bild
+ const P=d.L.filter(e=>rasen[e[0]]).flatMap(e=>e[1].match(/-?[\d.]+/g).map(Number));let X=[1e9,-1e9],Y=[1e9,-1e9];P.forEach((n,i)=>{const o=i%2?Y:X;o[0]=Math.min(o[0],n);o[1]=Math.max(o[1],n)});if(!P.length){X=[x+b*.3,x+b*.7];Y=[y+h*.3,y+h*.7]}
+ const licht=[[(X[0]+X[1])/2,(Y[0]*1.35+Y[1]*.65)/2,(X[1]-X[0])*.8]];if(k.bau.id==='gelsenkirchen')licht.push([x+b*.42,y+h*.33,b*.24]);
+ // Licht aus dem Innenraum und Schein vom Boden, nur auf dem Bau selbst
+ z.globalCompositeOperation='source-atop';for(const[i,[a,e,r]]of licht.entries()){z.save();z.translate(a,e);z.scale(1,.72);z.fillStyle=rad(z,0,0,0,r,i?[[0,mischen(neon,'#ffffff',.7)+'78'],[.5,neon+'38'],[1,neon+'00']]:[[0,mischen(neon,'#ffffff',.75)+'14'],[.3,mischen(neon,'#ffffff',.7)+'2c'],[.55,mischen(neon,'#ffffff',.6)+'6a'],[.82,neon+'20'],[1,neon+'00']]);z.fillRect(-r,-r,2*r,2*r);z.restore()}
+ z.globalCompositeOperation='source-atop';z.fillStyle=lin(z,x,y,x+b*.25,y+h,[[0,mischen(neon,'#ffffff',.6)+'3a'],[.4,neon+'00'],[.75,neon+'00'],[1,neon+'38']]);z.fillRect(x,y,b,h);z.globalCompositeOperation='source-over';
+ return{c,l,b:breite,h:breite*h/b,licht:licht.map(([a,e,r])=>[(a-x)*breite/b,(e-y)*breite/b,r*breite/b])}}
+// Weichzeichnen durch Verkleinern, geht in jedem Browser
+function weich(c,n){let a=document.createElement('canvas');const p=.25;a.width=c.width*(1+2*p);a.height=c.height*(1+2*p);a.getContext('2d').drawImage(c,c.width*p,c.height*p);while(n>1){const d=document.createElement('canvas');d.width=Math.max(2,Math.ceil(a.width/2));d.height=Math.max(2,Math.ceil(a.height/2));const z=d.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(a,0,0,d.width,d.height);a=d;n/=2}return a}
+const schein=(g,w,x,y,b,h)=>g.drawImage(w,x-b*.25,y-h*.25,b*1.5,h*1.5);
+const regennacht={name:'Regennacht',b:100,h:150,foto:[0,34,100,66],malen(g,k,foto,a){
+ const v=k.heim,w=k.gast,z=zufall(k.stadion+k.datum),nacht='#050914',neon=mischen(leucht([v.farbe,v.zweit].find(f=>satt(f)>.33)||'#a9c4ee',240),'#ffffff',.17),hor=94,[nr,ng,nb]=rgb(neon),dunst=nr>ng&&ng>nr*.6&&nb<nr*.62?mischen(neon,'#c2560a',.5):neon;
+ // Himmel mit Dunst
+ g.fillStyle=lin(g,0,0,0,hor,[[0,nacht],[.45,mischen(dunst,nacht,.92)],[1,mischen(dunst,nacht,.74)]]);g.fillRect(0,0,100,hor);
+ if(foto){bild(g,foto,a,this.foto);g.save();g.globalCompositeOperation='multiply';g.fillStyle=lin(g,0,34,0,100,[mischen(dunst,nacht,.55),mischen(dunst,'#ffffff',.42),mischen(dunst,nacht,.5)]);g.fillRect(0,34,100,66);g.globalCompositeOperation='source-over';g.fillStyle=lin(g,0,33,0,100,[[0,nacht],[.16,nacht+'b0'],[.4,nacht+'10'],[.68,nacht+'40'],[1,nacht+'f4']]);g.fillRect(0,33,100,68);g.restore()}
+ g.save();g.globalCompositeOperation='screen';for(let i=0;i<34;i++){const x=z()*110-5,y=6+z()*84,r=12+z()*24;g.globalAlpha=foto?.05:.1;g.save();g.translate(x,y);g.scale(1.9,.5);g.fillStyle=rad(g,0,0,0,r,[[0,dunst],[1,dunst+'00']]);g.fillRect(-r,-r,2*r,2*r);g.restore()}g.restore();
+ // Ferne Stadt: Dächer, Bäume, Lichter
+ if(!foto){for(const[f,hh,y0]of[[mischen(dunst,nacht,.74),9,0],[mischen(dunst,nacht,.86),5.5,1]]){g.fillStyle=f;g.beginPath();g.moveTo(0,hor+2);let x=0;while(x<100){const b=1.6+z()*5,h=hh*(.25+z()*.75);if(z()<.55){g.lineTo(x,hor-h+y0);g.lineTo(x+b,hor-h+y0)}else for(let i=0;i<=5;i++)g.lineTo(x+b*i/5,hor-h*.55*(.55+.45*Math.sin(i/5*Math.PI))-z()*.5+y0);x+=b}g.lineTo(100,hor+2);g.fill()}
+  for(let i=0;i<120;i++){g.globalAlpha=.25+z()*.7;g.fillStyle=z()<.5?'#ffe3ad':mischen(dunst,'#ffffff',.6);const s=.12+z()*.26;g.fillRect(z()*100,hor-.4-z()*z()*6,s,s)}g.globalAlpha=1}
+ // Nasser Boden
+ g.fillStyle=lin(g,0,hor,0,150,[[0,mischen(dunst,nacht,.76)],[.2,mischen(dunst,nacht,.88)],[.55,nacht],[1,'#03050c']]);g.fillRect(0,hor,100,150-hor);
+ g.save();g.globalCompositeOperation='screen';for(let i=0;i<150;i++){const y=hor+z()**1.5*52,t=(y-hor)/52,l=(2+z()*16)*(.4+t);g.globalAlpha=(.05+z()*.2)*(1-t*.6);g.fillStyle=z()<.4?'#ffffff':dunst;g.beginPath();g.ellipse(z()*100,y,l/2,.05+t*.16,0,0,TAU);g.fill()}g.restore();
+ // Lampenbank
+ const sp=40,ze=15,p=2.02,bx=50-sp*p/2,by=9.4,bB=sp*p,bH=ze*p,an=k.tore&&raster(k.tore,sp,ze)||Array(sp*ze).fill(true);
+ // Lichtkegel: klein gemalt und groß gezogen, dadurch mit weichem Rand
+ {const c=document.createElement('canvas');c.width=125;c.height=156;const h=c.getContext('2d');h.scale(1.25,1.25);h.globalCompositeOperation='screen';const e=108;for(let i=0;i<11;i++){const x=bx+4+(bB-8)*i/10,m=(x-50)/38,zx=50+m*62+(z()-.5)*9;h.globalAlpha=(foto?.2:.27)+z()*.16;const br=5+z()*7;h.fillStyle=lin(h,0,by+bH-3,0,e,[[0,'#ffffff'],[.1,mischen(dunst,'#ffffff',.6)+'d0'],[.4,dunst+'58'],[1,dunst+'00']]);linie(h,[x-1.4,by+bH-3],[x+1.4,by+bH-3],[zx+br,e],[zx-br,e]);h.fill()}
+ g.save();g.globalCompositeOperation='screen';g.drawImage(weich(c,2),-25,-31.2,150,187.2)}
+ g.globalAlpha=foto?.5:.75;g.fillStyle=rad(g,50,by+bH/2,8,66,[[0,dunst+'90'],[.5,dunst+'30'],[1,dunst+'00']]);g.fillRect(-20,-40,140,140);g.restore();
+ gitter(g,8.4,by+6,hor+14,4.2,8.6,neon,1);gitter(g,91.6,by+6,hor+14,4.2,8.6,neon,-1);
+ // Rückwand, Träger, Laufsteg
+ g.save();schatten(g,'#000000c0',3,0,1.5);g.fillStyle='#070b15';feld(g,bx-2.2,by-2,bB+4.4,bH+4,1.1);g.fill();g.restore();g.fillStyle=lin(g,0,by-2,0,by+bH+2,['#1c273d','#0a0f1c','#111a2b']);feld(g,bx-1.8,by-1.6,bB+3.6,bH+3.2,.8);g.fill();
+ g.lineWidth=.22;g.strokeStyle='#2c3a57';for(let i=0;i<=8;i++){linie(g,[bx+i*bB/8,by-1.6],[bx+i*bB/8,by+bH+1.6]);g.stroke()}for(let r=1;r<ze;r++){g.globalAlpha=.5;linie(g,[bx-1.8,by+r*p],[bx+bB+1.8,by+r*p]);g.stroke()}g.globalAlpha=1;
+ g.strokeStyle=lin(g,bx,0,bx+bB,0,[neon,'#ffffff',neon]);g.lineWidth=.3;feld(g,bx-2.2,by-2,bB+4.4,bH+4,1.1);g.stroke();
+ for(const x of[bx-1.1,bx+bB+1.1])for(const y of[by-.9,by+bH/2,by+bH+.9]){g.fillStyle='#8fa3c8';g.beginPath();g.arc(x,y,.34,0,TAU);g.fill();g.fillStyle='#141d31';g.beginPath();g.arc(x,y,.14,0,TAU);g.fill()}
+ const yS=by+bH+2;g.strokeStyle='#31415f';g.lineWidth=.35;for(let i=0;i<=32;i++){const x=bx-2.2+i*(bB+4.4)/32;linie(g,[x,yS],[x+(i%2?-1:1)*(bB+4.4)/32*(i<32?1:0),yS+2.5]);g.stroke()}g.lineWidth=.6;g.strokeStyle='#22304a';linie(g,[bx-2.2,yS+2.6],[bx+bB+2.2,yS+2.6]);g.stroke();g.lineWidth=.16;g.strokeStyle=mischen(neon,'#ffffff',.5);linie(g,[bx-2.2,yS+2.3],[bx+bB+2.2,yS+2.3]);g.stroke();
+ const q=mass(g),off=lampe(q,neon,0),on=lampe(q,neon,1),s1=(l,i,r)=>g.drawImage(l.c,bx+(i+.5)*p-l.b/2,by+(r+.5)*p-l.b/2,l.b,l.b);
+ for(let r=0;r<ze;r++)for(let i=0;i<sp;i++)if(!an[r*sp+i])s1(off,i,r);g.save();if(!k.tore)g.globalAlpha=.8;for(let r=0;r<ze;r++)for(let i=0;i<sp;i++)if(an[r*sp+i])s1(on,i,r);g.restore();
+ // Stadion mit Spiegelung
+ const b=passt(k,foto?70:93,foto?46:59),B=nachtbau(g,k,v,b,neon,nacht),x=50-B.b/2,y=(foto?108:107.5)-B.h,fuss=y+B.h;
+ const W=weich(B.c,Math.max(4,q*1.2));{const c=document.createElement('canvas');c.width=W.width;c.height=W.height;const h=c.getContext('2d');h.translate(0,c.height);h.scale(1,-1);h.drawImage(W,0,0);h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='destination-in';h.fillStyle=lin(h,0,c.height*.17,0,c.height*.8,['#000000d8','#00000050','#00000000']);h.fillRect(0,0,c.width,c.height);g.save();g.beginPath();g.rect(0,hor,100,60);g.clip();g.globalCompositeOperation='screen';g.drawImage(c,x-B.b*.25,fuss-B.h*.16-B.h*.25*.55,B.b*1.5,B.h*1.5*.55);g.restore()}
+ g.save();g.globalCompositeOperation='screen';g.globalAlpha=.8;schein(g,W,x,y,B.b,B.h);g.restore();
+ g.drawImage(B.c,x,y,B.b,B.h);
+ g.save();g.globalCompositeOperation='screen';const W1=weich(B.l,Math.max(4,q*.8)),W2=weich(B.l,Math.max(8,q*3.2));g.globalAlpha=.25;schein(g,W1,x,y,B.b,B.h);g.globalAlpha=.36;schein(g,W2,x,y,B.b,B.h);
+ for(const[a1,e1,r]of B.licht){g.globalAlpha=.2;g.save();g.translate(x+a1,y+e1);g.scale(1,.7);g.fillStyle=rad(g,0,0,0,r*1.25,[[0,mischen(neon,'#ffffff',.7)+'70'],[.4,neon+'40'],[1,neon+'00']]);g.fillRect(-r*1.3,-r*1.3,r*2.6,r*2.6);g.restore()}
+ g.restore();
+ // Regen im Licht
+ g.save();g.globalCompositeOperation='screen';g.lineCap='round';for(let i=0;i<620;i++){const X=z()*108-2,Y=z()*122,d=z(),l=1.2+d*4.2,nah=1-Math.min(1,Math.hypot((X-50)/62,(Y-46)/58));g.globalAlpha=(.06+.42*nah)*(.35+d*.65)*(foto?.7:1);g.strokeStyle=d>.7?'#ffffff':mischen(neon,'#ffffff',.5);g.lineWidth=.06+d*.1;linie(g,[X,Y],[X-l*.16,Y+l]);g.stroke()}
+ for(let i=0;i<70;i++){const X=z()*100,Y=108+z()*14,r=.4+z()*1.1;g.globalAlpha=.12+z()*.3;g.strokeStyle='#ffffff';g.lineWidth=.08;g.beginPath();g.ellipse(X,Y,r,r*.28,0,0,TAU);g.stroke();if(i%3===0){linie(g,[X-.3,Y-.7],[X,Y],[X+.35,Y-.8]);g.stroke()}}g.restore();
+ // Überstrahlung der Bank: waagerechte Lichtschlieren
+ g.save();g.globalCompositeOperation='screen';for(const[Y,s,o]of[[by+2,.5,.5],[by+bH-2,.7,.6]]){g.globalAlpha=o;g.fillStyle=lin(g,-5,0,105,0,[neon+'00',neon+'90','#ffffffc0',neon+'90',neon+'00']);g.beginPath();g.ellipse(50,Y,58,s*.32,0,0,TAU);g.fill()}g.restore();
+ // Fußteil
+ g.fillStyle=lin(g,0,107,0,124,[[0,nacht+'00'],[1,nacht+'e0']]);g.fillRect(0,107,100,43);
+ T(g,k.stadion,8,5.1,2.9,{f:BREIT,w:700,breite:58,fuell:'#fff'});T(g,k.saison,92,5.1,2.9,{f:BREIT,w:700,lage:'right',breite:24,fuell:mischen(neon,'#ffffff',.45)});
+ const kante=c=>{const f=streif(c,nacht);return leucht(f,205)};
+ g.save();g.font=`850 10px ${BREIT}${ERSATZ}`;const m=Math.max(g.measureText(k.heim.kurz).width,g.measureText(w.kurz).width),gr=Math.min(12,10*78/m);g.restore();
+ [[v,119.6],[w,130.9]].forEach(([c,Y])=>{const f=kante(c),h=Math.max(gr,7)*.72;g.save();schatten(g,f,1.8);g.fillStyle=f;linie(g,[8+h*.21,Y-h],[10+h*.21,Y-h],[10,Y],[8,Y]);g.closePath();g.fill();g.restore();g.save();schatten(g,'#000000b0',1.6);T(g,c.kurz,14,Y,gr,{f:BREIT,w:850,fuell:lin(g,0,Y-h,0,Y,['#ffffff','#ffffff',mischen(neon,'#ffffff',.6)])});g.restore()});
+ g.strokeStyle=lin(g,8,0,92,0,[neon,mischen(neon,'#ffffff',.5),neon+'20']);g.lineWidth=.25;linie(g,[8,134.2],[92,134.2]);g.stroke();
+ T(g,unterz(k),8,138,2.9,{w:550,breite:84,fuell:'#ffffffe8'});
+ const F=k.fakten.slice(0,6);if(F.length){const br=F.map(([a1,w1])=>{g.font=`680 4px ${ENG}${ERSATZ}`;const m1=g.measureText(w1).width;g.font=`500 2.1px ${NORMAL}${ERSATZ}`;return Math.max(m1,g.measureText(a1).width)}),frei=(84-br.reduce((p1,c)=>p1+c,0))/Math.max(1,F.length-1),luft=Math.max(2,Math.min(F.length>4?frei:14,frei)),qf=Math.min(1,(84-luft*(F.length-1))/br.reduce((p1,c)=>p1+c,0));let X=8;
+  F.forEach(([a1,w1],i)=>{const b1=br[i]*qf;T(g,a1,X,142,2.1,{w:500,breite:b1+.1,fuell:mischen(neon,'#ffffff',.55)});T(g,w1,X,146,4,{f:ENG,w:680,breite:b1+.1,fuell:'#fff'});X+=b1+luft})}}};
+
 /* ---------- Bauplan ---------- */
 const bauplan={name:'Bauplan',b:100,h:150,foto:[57,75,34,26],malen(g,k,foto,a){
  const v=k.heim,L=helligkeit(v.farbe),grund=L>.6||L<.13?'#123c5e':mischen(v.farbe,'#0a2038',.42),tief=mischen(grund,'#040b16',.45),x0=6,x1=94,strichf='#e8f3ff',m=k.bau;
@@ -240,5 +346,5 @@ const koenigsblau={name:'Königsblau',nur:k=>k.siegNr>0,b:100,h:150,foto:[8,17,8
  g.beginPath();g.rect(0,0,100,150);g.roundRect(4,4,92,142,3);g.fillStyle=S(0,0,100,150);g.fill('evenodd');g.strokeStyle='#ffffffcc';g.lineWidth=.2;g.strokeRect(1.4,1.4,97.2,147.2);g.strokeStyle='#0a3a80';g.lineWidth=.35;g.beginPath();g.roundRect(4,4,92,142,3);g.stroke();
  for(const[x,s]of[[11.5,1],[88.5,-1]]){g.save();schatten(g,'#00081c',1.4,0,.4);g.beginPath();g.arc(x,12.6,5.4,0,TAU);g.fillStyle=S(x-6,7,x+6,18);g.fill();g.restore();g.beginPath();g.arc(x,12.6,4.6,0,TAU);g.fillStyle=B0;g.fill();if(s>0)schlaegel(g,x,12.9,.5,'#fff');else{T(g,'Sieg',x,11.5,2,{lage:'center',fuell:'#dbe9ff',w:600});T(g,String(k.siegNr||1),x,15.6,4.6,{f:ENG,w:750,lage:'center',breite:7,fuell:'#fff'})}}}};
 const alt={...Druck.DESIGNS};for(const n in alt)delete Druck.DESIGNS[n];
-Object.assign(Druck.DESIGNS,{koenigsblau,holo,gold,trikot,flutlicht,bauplan,retro},alt);
+Object.assign(Druck.DESIGNS,{koenigsblau,holo,gold,trikot,flutlicht,regennacht,bauplan,retro},alt);
 })();
