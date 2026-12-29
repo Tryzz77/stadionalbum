@@ -33,9 +33,20 @@ const blob=id=>Lokal.url(id);
 const img=(f,klein,alt='')=>`<img loading="lazy" alt="${esc(alt)}" src="${blob(klein&&f.t||f.id)}">`;
 
 let spiele=null;
-async function ladeSpiele(){if(!spiele){const r=await fetch('data/spiele.json');if(!r.ok)throw 0;spiele=(await r.json()).map(a=>{const[d,z,h,g,t,hz,w,e]=a,H=verein(h),G=verein(g);const p=teile(d);return{d,z,h,g,t,hz,w,e,H:H.name,G:G.name,such:glatt(`${H.name} ${H.kurz} ${G.name} ${G.kurz} ${WETT[w]} ${p[2]}.${p[1]}.${p[0]} ${String(p[2]).padStart(2,'0')}.${String(p[1]).padStart(2,'0')}.${p[0]} ${MONL[p[1]-1]}`)}})}return spiele}
-const FINALE=['2019-05-25','2020-07-04','2021-05-13'];
-function heimStadion(k,d,w){if(w===4&&FINALE.includes(d))return 'berlin-oly';if(k==='scf'&&d<'2021-10-16')return 'freiburg-alt';if(k==='m05'&&d<'2011-07-01')return 'mainz-alt';if(k==='ssv'&&d<'2015-07-01')return '';return HEIM[k]||''}
+async function baueSpiele(){const r=await fetch('data/spiele.json');if(!r.ok)throw 0;return Ergebnisse.mische(await r.json()).map(a=>{const[d,z,h,g,t,hz,w,e]=a,H=verein(h),G=verein(g);const p=teile(d);return{d,z,h,g,t,hz,w,e,H:H.name,G:G.name,such:glatt(`${H.name} ${H.kurz} ${G.name} ${G.kurz} ${WETT[w]} ${p[2]}.${p[1]}.${p[0]} ${String(p[2]).padStart(2,'0')}.${String(p[1]).padStart(2,'0')}.${p[0]} ${MONL[p[1]-1]}`)}})}
+async function ladeSpiele(){return spiele??=await baueSpiele()}
+// Neue Ergebnisse holen, eine offene Trefferliste auffrischen und vergangene Besuche ohne Ergebnis ergänzen
+async function auffrischen(){try{if(await Ergebnisse.holen()&&spiele)spiele=await baueSpiele();if($('#stand'))$('#stand').innerHTML=stand();if($('#treffer')&&!$('#treffer').hidden)suche();await ergaenze()}catch(e){}}
+async function ergaenze(){
+ if(!bereit||!db)return;const offen=Object.entries(besuche).filter(([id,b])=>!b.tore&&b.datum&&b.datum<=heute()&&F?.id!==id);if(!offen.length)return;
+ await ladeSpiele();const da=[];
+ for(const[id,b]of offen){const h=verein(b.heim).name,g=verein(b.gast).name,s=spiele.find(s=>s.t&&s.d===b.datum&&s.H===h&&s.G===g);
+  if(s&&besuche[id]===b&&F?.id!==id&&await speicher('besuche',id,{...b,tore:s.t,hz:b.hz||s.hz,zusatz:b.zusatz||s.e||''}))da.push(`${verein(h).kurz} – ${verein(g).kurz} ${s.t}`)}
+ if(da.length)sag(da.length>1?`${da.length} Ergebnisse ergänzt.`:`Ergebnis ergänzt: ${da[0]}`)}
+const stand=()=>{const t=Ergebnisse.stand(),d=new Date(t);return `Bundesliga, 2. Liga, 3. Liga und DFB-Pokal.${t?` Stand: ${d.getDate()}. ${MON[d.getMonth()]}, ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} Uhr.`:''}`};
+// Endspiele des Pokals: immer in Berlin
+const finale=d=>d==='2020-07-04'||/-05-(1[3-9]|2|3)|-06-0[1-7]/.test(d);
+function heimStadion(k,d,w){if(w===4&&finale(d))return 'berlin-oly';if(k==='scf'&&d<'2021-10-16')return 'freiburg-alt';if(k==='m05'&&d<'2011-07-01')return 'mainz-alt';if(k==='ssv'&&d<'2015-07-01')return '';return HEIM[k]||''}
 
 // ---------- Rahmen ----------
 const roll=(e,ab)=>{app.scrollTop=Math.max(0,e.getBoundingClientRect().top+app.scrollTop-ab)};
@@ -116,7 +127,7 @@ function vBesuch(id){
 let DK=null;
 // Zuletzt gewähltes Design je Besuch, für neue Besuche das letzte überhaupt
 // Schalker Siege zählen auch nach Elfmeterschießen
-const schalkeSieg=b=>{const m=/^(\d+):(\d+)/.exec(b.tore||'');if(!m)return false;let d=m[1]-m[2];if(!d){const e=/(\d+):(\d+)\s*(i\.?\s*E|n\.?\s*E|Elf)/i.exec(b.zusatz||'');if(e)d=e[1]-e[2]}return d>0&&verein(b.heim)===VEREINE.s04||d<0&&verein(b.gast)===VEREINE.s04};
+const schalkeSieg=b=>{const m=/^(\d+):(\d+)/.exec(b.tore||'');if(!m)return false;let d=m[1]-m[2];if(!d){const e=/(i\.?\s*E|n\.?\s*E|Elf)/i.test(b.zusatz||'')&&/(\d+):(\d+)/.exec(b.zusatz);if(e)d=e[1]-e[2]}return d>0&&verein(b.heim)===VEREINE.s04||d<0&&verein(b.gast)===VEREINE.s04};
 const designs=k=>Object.entries(Druck.DESIGNS).filter(([,d])=>!d.nur||d.nur(k));
 const wahlDesign={lies(id,k){let m={};try{m=JSON.parse(localStorage.getItem('stadionalbum-karten'))||{}}catch(e){}const d=m[id]||(k.siegNr?'koenigsblau':m.letztes);return designs(k).some(([n])=>n===d)?d:'sammelbild'},
  merke(id,d){try{const m=JSON.parse(localStorage.getItem('stadionalbum-karten'))||{};localStorage.setItem('stadionalbum-karten',JSON.stringify({...m,[id]:d,letztes:d}))}catch(e){}}};
@@ -319,22 +330,23 @@ async function einspielen(d){let x;try{x=await Lokal.lesen(d)}catch(e){return sa
 
 // ---------- Eintragen ----------
 let F=null,laeuft=0;
-const leer=st=>({start:st||'',id:'',neu:true,datum:'',zeit:'',heim:'',gast:'',t1:'',t2:'',h1:'',h2:'',zusatz:'',wettbewerb:'',stadion:st||'',ortname:'',ort:'',block:'',reihe:'',platz:'',zuschauer:'',begleitung:'',notiz:'',fotos:[],ticket:null,frisch:[],weg:[],offen:!1,suche:st&&stadion(st).verein&&VEREINE[stadion(st).verein].kurz||''});
+const leer=st=>({start:st||'',id:'',neu:true,datum:'',zeit:'',heim:'',gast:'',t1:'',t2:'',h1:'',h2:'',zusatz:'',wettbewerb:'',wettname:'',stadion:st||'',ortname:'',ort:'',block:'',reihe:'',platz:'',zuschauer:'',begleitung:'',notiz:'',fotos:[],ticket:null,frisch:[],weg:[],offen:!1,suche:st&&stadion(st).verein&&VEREINE[stadion(st).verein].kurz||''});
 function vForm(id,st){
  if(demo){demo=false;if(id)return geh('tickets')}
  if(!F||F.id!==(id||'')||(!id&&F.start!==(st||'')&&!(F.geaendert&&!st))){
   if(id){const b=besuche[id];if(!b)return geh('tickets');const[t1,t2]=(b.tore||':').split(':'),[h1,h2]=(b.hz||':').split(':');F={...leer(),...structuredClone(b),id,neu:false,t1,t2,h1,h2,frisch:[],weg:[],offen:true}}else F=leer(st)}
  const f=(n,l,x='')=>`<label for="f-${n}">${l}<input id="f-${n}" name="${n}" value="${esc(F[n])}" ${x}></label>`,z='inputmode="numeric" pattern="[0-9]*" maxlength="2"';
- const land={DE:'Deutschland'},opt=(a)=>a.map(k=>`<option value="${esc(k)}"${F.stadion===k?' selected':''}>${esc(stadion(k).ort)}: ${esc(stadion(k).name)}</option>`).join(''),sort=a=>a.sort((x,y)=>(stadion(x).ort+stadion(x).name).localeCompare(stadion(y).ort+stadion(y).name,'de')),K=Object.keys(STADIEN),E=stadien().filter(k=>!STADIEN[k]);
+ const W=['Bundesliga','2. Bundesliga','3. Liga','DFB-Pokal','Champions League','Europa League','Conference League','Länderspiel','Regionalliga','Testspiel'];if(F.wettbewerb&&F.wettbewerb!=='+'&&!W.includes(F.wettbewerb))W.push(F.wettbewerb);
+ const opt=(a)=>a.map(k=>`<option value="${esc(k)}"${F.stadion===k?' selected':''}>${esc(stadion(k).ort)}: ${esc(stadion(k).name)}</option>`).join(''),sort=a=>a.sort((x,y)=>(stadion(x).ort+stadion(x).name).localeCompare(stadion(y).ort+stadion(y).name,'de')),K=Object.keys(STADIEN),E=stadien().filter(k=>!STADIEN[k]);
  app.innerHTML=`<div class="leiste"><button class="rund" data-do="abbruch" aria-label="Abbrechen">×</button><button class="chip" data-do="sichern" style="background:var(--ink);color:var(--bg)">Speichern</button></div><h1 style="margin-bottom:16px">${id?'Besuch bearbeiten':'Besuch eintragen'}</h1>
- <form data-form="besuch" novalidate>${id?'':`<fieldset><legend>Spiel suchen</legend><label for="suche" style="clear:both">Vereine oder Datum<input id="suche" type="search" autocomplete="off" placeholder="z. B. Dortmund Bayern 2024" value="${esc(F.suche)}"></label><div class="treffer" id="treffer" hidden></div></fieldset>${F.offen?'':'<button type="button" class="knopf leise" data-do="selbst">Spiel selbst eintragen</button>'}`}
+ <form data-form="besuch" novalidate>${id?'':`<fieldset><legend>Spiel suchen</legend><label for="suche" style="clear:both">Vereine, Wettbewerb oder Datum<input id="suche" type="search" autocomplete="off" placeholder="z. B. Schalke Pokal 2026" value="${esc(F.suche)}"></label><p class="mut kl" id="stand">${stand()}</p><div class="treffer" id="treffer" hidden></div></fieldset>${F.offen?'':'<button type="button" class="knopf leise" data-do="selbst">Spiel selbst eintragen</button>'}`}
  <div id="felder" style="display:${F.offen?'grid':'none'};gap:14px">
- <fieldset><legend>Spiel</legend><div class="sp2" style="clear:both">${f('datum','Datum','type="date" required')}${f('zeit','Anstoß','type="time"')}</div>${f('heim','Heim','list="vereine" autocomplete="off" required')}${f('gast','Gast','list="vereine" autocomplete="off" required')}<div class="sp2"><div class="feld"><span>Ergebnis</span><div class="sp2">${`<input id="f-t1" name="t1" aria-label="Tore Heim" value="${esc(F.t1)}" ${z}><input id="f-t2" name="t2" aria-label="Tore Gast" value="${esc(F.t2)}" ${z}>`}</div></div><div class="feld"><span>Halbzeit</span><div class="sp2">${`<input id="f-h1" name="h1" aria-label="Halbzeit Heim" value="${esc(F.h1)}" ${z}><input id="f-h2" name="h2" aria-label="Halbzeit Gast" value="${esc(F.h2)}" ${z}>`}</div></div></div>${f('wettbewerb','Wettbewerb','list="wett" autocomplete="off"')}${f('zusatz','Verlängerung oder Elfmeterschießen','placeholder="z. B. n. V. oder i. E. 5:4" maxlength="20"')}</fieldset>
+ <fieldset><legend>Spiel</legend><div class="sp2" style="clear:both">${f('datum','Datum','type="date" required')}${f('zeit','Anstoß','type="time"')}</div>${f('heim','Heim','list="vereine" autocomplete="off" required')}${f('gast','Gast','list="vereine" autocomplete="off" required')}<div class="sp2"><div class="feld"><span>Ergebnis</span><div class="sp2">${`<input id="f-t1" name="t1" aria-label="Tore Heim" value="${esc(F.t1)}" ${z}><input id="f-t2" name="t2" aria-label="Tore Gast" value="${esc(F.t2)}" ${z}>`}</div></div><div class="feld"><span>Halbzeit</span><div class="sp2">${`<input id="f-h1" name="h1" aria-label="Halbzeit Heim" value="${esc(F.h1)}" ${z}><input id="f-h2" name="h2" aria-label="Halbzeit Gast" value="${esc(F.h2)}" ${z}>`}</div></div></div><label for="f-wettbewerb">Wettbewerb<select id="f-wettbewerb" name="wettbewerb"><option value="">Bitte wählen</option>${W.map(v=>`<option${F.wettbewerb===v?' selected':''}>${esc(v)}</option>`).join('')}<option value="+"${F.wettbewerb==='+'?' selected':''}>Anderer Wettbewerb</option></select></label><div id="neuwett" ${F.wettbewerb==='+'?'':'hidden'}>${f('wettname','Name des Wettbewerbs','maxlength="40"')}</div>${f('zusatz','Verlängerung oder Elfmeterschießen','placeholder="z. B. n. V. oder i. E. 5:4" maxlength="20"')}</fieldset>
  <fieldset><legend>Stadion und Platz</legend><label for="f-stadion" style="clear:both">Stadion<select id="f-stadion" name="stadion" required><option value="">Bitte wählen</option>${E.length?`<optgroup label="Von dir angelegt">${opt(sort(E))}</optgroup>`:''}<optgroup label="Deutschland">${opt(sort(K.filter(k=>STADIEN[k].land==='DE')))}</optgroup><optgroup label="Europa">${opt(sort(K.filter(k=>STADIEN[k].land!=='DE')))}</optgroup><option value="+"${F.stadion==='+'?' selected':''}>Anderes Stadion</option></select></label><div id="neuort" class="sp2" ${F.stadion==='+'?'':'hidden'} style="${F.stadion==='+'?'':'display:none'}">${f('ortname','Name des Stadions','maxlength="80"')}${f('ort','Ort','maxlength="60"')}</div><div class="sp3">${f('block','Block','maxlength="20"')}${f('reihe','Reihe','maxlength="10"')}${f('platz','Platz','maxlength="12"')}</div>${f('zuschauer','Zuschauer','inputmode="numeric" pattern="[0-9]*" maxlength="6"')}</fieldset>
  <fieldset><legend>Ticket und Fotos</legend><div id="dateien" style="clear:both;display:grid;gap:12px"></div></fieldset>
  <fieldset><legend>Erinnerung</legend><label for="f-begleitung" style="clear:both">Mit wem warst du dort?<input id="f-begleitung" name="begleitung" value="${esc(F.begleitung)}" maxlength="120"></label><label for="f-notiz">Notiz<textarea id="f-notiz" name="notiz" maxlength="3000">${esc(F.notiz)}</textarea></label></fieldset>
  <p class="fehler" id="formfehler" role="alert"></p><button class="knopf">Besuch speichern</button>${id?`<button type="button" class="knopf warn" data-do="besuchweg" data-w="${esc(id)}">Besuch löschen</button>`:''}</div>
- <datalist id="vereine">${Object.values(VEREINE).map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist><datalist id="wett">${['Bundesliga','2. Bundesliga','3. Liga','DFB-Pokal','Champions League','Europa League','Conference League','Länderspiel','Regionalliga','Testspiel'].map(v=>`<option value="${v}">`).join('')}</datalist></form>`;
+ <datalist id="vereine">${Object.values(VEREINE).map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist></form>`;
  dateien();if(!id&&F.suche&&!F.offen)suche()}
 function dateien(){const d=$('#dateien');if(!d)return;const t=F.ticket;
  d.innerHTML=`${t?`<div>${t.bild?`<img alt="Dein Ticket" src="${blob(t.bild)}" style="display:block;width:100%;max-height:220px;object-fit:contain;background:var(--bg);border-radius:4px">`:'<p>PDF-Ticket gespeichert</p>'}<button type="button" class="knopf leise" style="margin-top:8px" data-do="ticketweg">Ticket entfernen</button></div>`:`<span class="knopf leise hoch">${ic('ticket',20)}Ticket hinzufügen (Foto oder PDF)<input type="file" accept="image/*,application/pdf" data-datei="ticket" aria-label="Ticket hinzufügen"></span>`}${F.fotos.length?`<div class="fotos">${F.fotos.map((f,i)=>`<div>${img(f,1,'Foto '+(i+1))}<button type="button" class="weg rund" data-do="fotoweg" data-w="${i}" aria-label="Foto ${i+1} entfernen">×</button></div>`).join('')}</div>`:''}<span class="knopf leise hoch">${ic('foto',20)}Fotos hinzufügen<input type="file" accept="image/*" multiple data-datei="fotos" aria-label="Fotos hinzufügen"></span>${laeuft?`<p class="mut" role="status">Wird hochgeladen …</p>`:''}`}
@@ -379,7 +391,7 @@ async function sichern(){
  if(tore===null||hz===null)return m('Beim Ergebnis fehlt eine Zahl.');
  sichert=true;m('');
  try{let st=F.stadion;if(st==='+'){st=neueId();if(!await speicher('stadien',st,{name:F.ortname.trim(),ort:F.ort.trim()}))return;F.stadion=st}
- const id=F.id||neueId(),b={};for(const k of['datum','zeit','wettbewerb','zusatz','block','reihe','platz','begleitung','notiz'])b[k]=(F[k]||'').trim();
+ const id=F.id||neueId(),b={};for(const k of['datum','zeit','wettbewerb','zusatz','block','reihe','platz','begleitung','notiz'])b[k]=(F[k]||'').trim();if(b.wettbewerb==='+')b.wettbewerb=(F.wettname||'').trim();
  Object.assign(b,{heim:verein(F.heim.trim()).name,gast:verein(F.gast.trim()).name,tore,hz,stadion:st,zuschauer:String(F.zuschauer||'').replace(/\D/g,''),fotos:F.fotos,ticket:F.ticket,erstellt:F.erstellt||new Date().toISOString()});
  if(!await speicher('besuche',id,b))return;
  loesche(F.weg);F.ok=true;const neu=F.neu,erst=inStadion(st).length===1&&b.datum<=heute();F=null;stapel=['tickets'];geh('besuch-'+id,1);sag(neu?erst?`Gespeichert. Neues Stadion: ${stadion(st).name}`:'Besuch gespeichert.':'Änderungen gespeichert.')
@@ -413,6 +425,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='dzoom'){DK.a.zoom=+t.value;return druckMalen(1)}if(t.id==='suche'){F.suche=t.value;clearTimeout(suchT);suchT=setTimeout(suche,160)}else if(F&&t.name&&t.closest('[data-form=besuch]')){F[t.name]=t.value;F.geaendert=1}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.datei)datei(t);
  else if(t.id==='mein'){const v=t.value;if(!db)return sag('Der Speicher auf diesem Gerät ist gerade nicht verfügbar. Bitte öffne die App neu.');try{await db.doc('einstellungen/ich').set({verein:v});ich={verein:v};zeig()}catch(x){sag(fehlertext(x))}}
+ else if(t.name==='wettbewerb'&&F)$('#neuwett').hidden=t.value!=='+';
  else if(t.name==='stadion'&&F){const n=$('#neuort'),a=t.value==='+';n.hidden=!a;n.style.display=a?'':'none'}
  else if(t.name==='heim'&&F&&!F.stadion){const k=NAMEN[glatt(t.value)],s=k&&heimStadion(k,F.datum||heute(),0);if(s){F.stadion=s;$('#f-stadion').value=s}}});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'tickets';if(h===wo||Date.now()-zuletzt<500)return;stelle[wo]=app.scrollTop;if(stapel.at(-1)===h){stapel.pop();richtung='zurueck'}else stapel.push(wo);wo=h;zeig()});
@@ -426,10 +439,11 @@ async function start(d){
  const U=window.claude?.use?n=>window.claude.use(n).catch(()=>null):async()=>null;
  U('assets').then(a=>{assets=a});db=await U('db');
  if(!db){clearTimeout(uhr);problem='';bereit=true;zeig();if(!demo)sag('Der Speicher auf diesem Gerät ist gerade nicht verfügbar. Bitte öffne die App neu.');return}
- const da={};const fertig=k=>{da[k]=1;if(da.b&&da.s&&da.e){const erst=!bereit;bereit=true;clearTimeout(uhr);problem='';if(erst||!imFormular()&&!$('#land')&&!document.activeElement?.matches('select'))zeig();else if($('#land'))male();if(erst)vorbereiten()}};
+ const da={};const fertig=k=>{da[k]=1;if(da.b&&da.s&&da.e){const erst=!bereit;bereit=true;clearTimeout(uhr);problem='';if(erst||!imFormular()&&!$('#land')&&!document.activeElement?.matches('select'))zeig();else if($('#land'))male();if(erst){vorbereiten();setTimeout(auffrischen,1500)}}};
  const lies=(c,k,setz)=>db.collection(c).onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;const m={};for(const x of s.docs)m[x.id]=x.data();setz(m);fertig(k)},()=>{problem='Dein Album ließ sich nicht laden. Bitte öffne die Seite neu.';if(!bereit)zeig()});
  lies('besuche','b',m=>besuche=m);lies('stadien','s',m=>orte={...m});lies('einstellungen','e',m=>ich=m.ich||{});
  db.collection('tabelle').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;tab={};for(const x of s.docs)tab[x.id]=x.data();if(bereit&&wo==='tabelle')zeig()},()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)auffrischen()});addEventListener('online',auffrischen);
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({F,SP,demo,wo,stapel}));
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
