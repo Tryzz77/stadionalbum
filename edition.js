@@ -116,29 +116,79 @@ const trikot={name:'Trikot',b:100,h:150,foto:[0,0,100,72],malen(g,k,foto,a){
  T(g,unterz(k),50,132.4,3.1,{w:500,lage:'center',breite:86,fuell:'#39424b'});g.strokeStyle='#b7c0c7';g.lineWidth=.3;linie(g,[7,134.6],[93,134.6]);g.stroke();fakten(g,k.fakten,7,138.2,86,{farbe:tinte,leise:'#4c5660',gr:4.3})}};
 
 /* ---------- Flutlicht ---------- */
-const flutlicht={name:'Flutlicht',b:100,h:150,foto:[0,0,100,88],malen(g,k,foto,a){
- const v=k.heim,z=zufall(k.stadion+'f'),nacht='#04070f',L=helligkeit(v.farbe),neon=[v.farbe,v.zweit].map(f=>mischen(f,'#ffffff',helligkeit(f)<.12?.1:.28)).find(f=>helligkeit(f)>.24)||'#dfe9f5',tief=mischen(v.farbe,nacht,L>.6?.88:.72);
- g.fillStyle=nacht;g.fillRect(0,0,100,150);
- if(foto){bild(g,foto,a,this.foto);g.globalCompositeOperation='multiply';g.fillStyle=lin(g,0,0,0,88,[mischen(neon,nacht,.3),mischen(neon,'#ffffff',.25),mischen(neon,nacht,.5)]);g.fillRect(0,0,100,88);g.globalCompositeOperation='source-over';g.fillStyle=lin(g,0,0,0,89,[[0,nacht+'a0'],[.3,nacht+'20'],[.62,nacht+'90'],[1,nacht]]);g.fillRect(0,0,100,89)}
- else{g.fillStyle=rad(g,50,62,4,86,[[0,mischen(v.farbe,neon,.4)],[.45,tief],[1,nacht]]);g.fillRect(0,0,100,150)}
- g.fillStyle=lin(g,0,86,0,150,[nacht,tief]);g.fillRect(0,88,100,62);
- // Lichtkegel der Masten
- g.save();g.globalCompositeOperation='screen';for(const[x,s]of[[9,1],[91,-1]])for(let i=0;i<6;i++){const w=(i-1.2)*.17+.42,lx=x+s*Math.sin(w)*150,ly=20+Math.cos(w)*120;g.globalAlpha=.2;const r=g.createLinearGradient(x,20,lx,ly);r.addColorStop(0,'#ffffff');r.addColorStop(.35,neon+'88');r.addColorStop(.8,neon+'00');g.fillStyle=r;linie(g,[x-1.2,20],[x+1.2,20],[lx+9,ly],[lx-9,ly]);g.fill()}g.restore();
- for(const[x,s]of[[9,1],[91,-1]]){g.strokeStyle='#0a0f1b';g.lineWidth=.9;linie(g,[x-.4*s,24],[x-2.4*s,92]);g.stroke();g.lineWidth=.35;g.strokeStyle='#26324a';for(let y=26;y<88;y+=3){linie(g,[x-.9*s,y],[x-1.6*s,y+3]);g.stroke()}
-  g.save();g.translate(x,19);g.rotate(s*.12);g.fillStyle='#0a0f1b';feld(g,-6,-5,12,10,.6);g.fill();for(let r=0;r<4;r++)for(let c=0;c<5;c++){g.save();schatten(g,'#ffffff',1.7);g.fillStyle='#fdfeff';g.beginPath();g.arc(-4.6+c*2.3,-3.5+r*2.35,.82,0,TAU);g.fill();g.restore()}g.restore();
-  g.save();g.globalCompositeOperation='screen';g.fillStyle=rad(g,x,19,0,30,[[0,'#ffffffb0'],[.18,neon+'70'],[1,neon+'00']]);g.fillRect(x-32,-12,64,64);g.restore()}
- // Riesiges Ergebnis, das Stadion steht davor
- if(k.tore){g.save();schatten(g,neon,5);T(g,k.tore,50,60.5,47,{f:ENG,w:800,lage:'center',breite:70,fuell:'',rand:neon,dicke:.45});g.restore();T(g,k.tore,50,60.5,47,{f:ENG,w:800,lage:'center',breite:70,fuell:lin(g,0,25,0,63,['#ffffff','#ffffff',mischen(neon,'#ffffff',.35)])})}
- // Spielfeld als Lichtraster
- g.save();g.beginPath();g.rect(0,97,100,53);g.clip();g.strokeStyle=neon;for(let i=-16;i<=16;i++){g.globalAlpha=.22;g.lineWidth=.18;linie(g,[50+i*5,97],[50+i*19,150]);g.stroke()}for(let i=0;i<11;i++){g.globalAlpha=.1+i*.02;const y=97+(i/10)**1.8*53;linie(g,[0,y],[100,y]);g.stroke()}g.restore();
- g.save();g.globalCompositeOperation='screen';g.fillStyle=rad(g,50,88,2,52,[[0,neon+'a0'],[1,neon+'00']]);g.setTransform(g.getTransform().multiply(new DOMMatrix([1,0,0,.42,0,51])));g.fillRect(-10,20,120,130);g.restore();
- const b=passt(k,90,62),B=bau(g,k,v,b);held(g,B,50-B.b/2,112-B.h,neon,.38,'#000000');
- for(let i=0;i<90;i++){const x=z()*100,y=24+z()*90,r=.1+z()*.28;g.globalAlpha=.2+z()*.6;g.fillStyle=z()<.6?'#fff':neon;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}g.globalAlpha=1;
- g.fillStyle=lin(g,0,104,0,122,[nacht+'00',nacht+'d8']);g.fillRect(0,104,100,46);
- T(g,k.stadion,7,10.8,5,{f:BREIT,w:750,breite:60,fuell:'#fff'});T(g,k.saison,93,10.8,4,{f:BREIT,w:700,lage:'right',breite:24,fuell:'#fff'});
+// Einzelner Strahler: Gehäuse, Reflektor mit Facetten, heller Kern
+const strahlerMerk={};
+function strahler(q,neon){const k=q+neon;if(strahlerMerk[k])return strahlerMerk[k];const s=4.4,c=document.createElement('canvas');c.width=c.height=Math.ceil(s*q);const z=c.getContext('2d');z.scale(q,q);z.translate(s/2,s/2);
+ z.fillStyle=lin(z,0,-1.9,0,1.9,['#46587c','#141c2e','#0a0f1b']);feld(z,-1.85,-1.85,3.7,3.7,.5);z.fill();z.strokeStyle='#7f94bd';z.lineWidth=.09;z.stroke();
+ for(const[x,y]of[[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]]){z.fillStyle='#9db0d4';z.beginPath();z.arc(x,y,.13,0,TAU);z.fill()}
+ z.beginPath();z.arc(0,0,1.62,0,TAU);z.fillStyle=rad(z,0,0,0,1.62,[[0,'#ffffff'],[.6,'#ffffff'],[.82,mischen(neon,'#ffffff',.78)],[1,mischen(neon,'#ffffff',.25)]]);z.fill();
+ z.strokeStyle=mischen(neon,'#ffffff',.35)+'88';z.lineWidth=.07;for(let i=0;i<16;i++){const w=i/16*TAU;linie(z,[Math.cos(w)*.92,Math.sin(w)*.92],[Math.cos(w)*1.58,Math.sin(w)*1.58]);z.stroke()}for(const r of[.92,1.26]){z.beginPath();z.arc(0,0,r,0,TAU);z.stroke()}
+ z.strokeStyle='#05080f';z.lineWidth=.2;z.beginPath();z.arc(0,0,1.66,0,TAU);z.stroke();z.strokeStyle='#ffffffcc';z.lineWidth=.1;z.beginPath();z.arc(0,0,1.76,3.5,5.6);z.stroke();
+ return strahlerMerk[k]={c,b:s}}
+// Mastkopf in leichter Schräge: s = 1 links, -1 rechts. Zeichnet um den Nullpunkt
+const SP=5,ZE=4,LP=3.95;
+function mastkopf(g,neon,s){const B=SP*LP,H=ZE*LP,x0=-B/2,y0=-H/2;g.save();g.transform(1,.13*s,0,1,0,0);
+ // Tiefe des Rahmens an der äußeren Seite und Ausleger dahinter
+ g.fillStyle='#070b14';linie(g,[s*-B/2-s*.9,y0-.9],[s*-B/2-s*2.7,y0+.2],[s*-B/2-s*2.7,-y0+1.6],[s*-B/2-s*.9,-y0+.9]);g.closePath();g.fill();g.strokeStyle='#33435f';g.lineWidth=.18;g.stroke();
+ g.save();schatten(g,'#000000c0',2.5,0,1);g.fillStyle='#0a101d';feld(g,x0-1,y0-1,B+2,H+2,.7);g.fill();g.restore();
+ g.strokeStyle=lin(g,0,y0-1,0,-y0+1,['#a8bbe0','#3a4b6d','#1c2740']);g.lineWidth=.4;feld(g,x0-1,y0-1,B+2,H+2,.7);g.stroke();
+ for(let r=1;r<ZE;r++){g.strokeStyle='#24324d';g.lineWidth=.5;linie(g,[x0-1,y0+r*LP],[x0+B+1,y0+r*LP]);g.stroke()}
+ const l=strahler(mass(g),neon);for(let r=0;r<ZE;r++)for(let c=0;c<SP;c++)g.drawImage(l.c,x0+(c+.5)*LP-l.b/2,y0+(r+.5)*LP-l.b/2,l.b,l.b);
+ // Blenden über jeder Reihe, Blitzableiter
+ for(let r=0;r<ZE;r++){g.fillStyle='#0b111f';g.fillRect(x0-.4,y0+r*LP-.12,B+.8,.42);g.fillStyle='#7f94bd';g.fillRect(x0-.4,y0+r*LP-.16,B+.8,.09)}
+ g.strokeStyle='#8fa3c8';g.lineWidth=.22;for(const x of[x0+1,-x0-1]){linie(g,[x,y0-1],[x,y0-4]);g.stroke()}g.fillStyle='#ff4a4a';g.save();schatten(g,'#ff2a2a',1.6);g.beginPath();g.arc(s*x0+s*1,y0-4.1,.38,0,TAU);g.fill();g.restore();
+ // Laufsteg mit Geländer
+ const y=-y0+1;g.fillStyle='#18233a';g.fillRect(x0-2.2,y+1.5,B+4.4,.7);g.fillStyle='#8fa3c8';g.fillRect(x0-2.2,y+1.45,B+4.4,.13);g.strokeStyle='#5d7097';g.lineWidth=.16;for(let i=0;i<=12;i++){const x=x0-2.2+(B+4.4)*i/12;linie(g,[x,y+1.5],[x,y-.1]);g.stroke()}linie(g,[x0-2.2,y+.7],[x0+B+2.2,y+.7]);g.stroke();
+ g.restore()}
+const flutlicht={name:'Flutlicht',b:100,h:150,foto:[0,0,100,96],malen(g,k,foto,a){
+ const v=k.heim,z=zufall(k.stadion+'f'),nacht='#040811',neon=mischen(leucht([v.farbe,v.zweit].find(f=>satt(f)>.33)||'#a9c4ee',240),'#ffffff',.17),hor=95,q=mass(g),[nr,ng,nb]=rgb(neon),dunst=nr>ng&&ng>nr*.6&&nb<nr*.62?mischen(neon,'#c2560a',.5):neon;
+ g.fillStyle=lin(g,0,0,0,hor,[[0,nacht],[.5,mischen(dunst,nacht,.86)],[1,mischen(dunst,nacht,.58)]]);g.fillRect(0,0,100,hor);
+ if(foto){bild(g,foto,a,this.foto);g.save();g.globalCompositeOperation='multiply';g.fillStyle=lin(g,0,0,0,96,[mischen(dunst,nacht,.62),mischen(dunst,'#ffffff',.36),mischen(dunst,nacht,.45)]);g.fillRect(0,0,100,96);g.globalCompositeOperation='source-over';g.fillStyle=lin(g,0,0,0,96,[[0,nacht+'d8'],[.35,nacht+'50'],[.7,nacht+'48'],[1,nacht+'f8']]);g.fillRect(0,0,100,96);g.restore()}
+ else{for(let i=0;i<130;i++){g.globalAlpha=.15+z()*.6;g.fillStyle=z()<.75?'#ffffff':mischen(neon,'#ffffff',.4);g.beginPath();g.arc(z()*100,z()**1.6*66,.07+z()*.15,0,TAU);g.fill()}g.globalAlpha=1;
+  // Tribünen und Bäume am Horizont
+  g.fillStyle=mischen(dunst,nacht,.76);g.beginPath();g.moveTo(0,hor+1);for(let x=0;x<=100;x+=1.2)g.lineTo(x,hor-3-2.6*Math.abs(Math.sin(x*.21+1)*Math.sin(x*.077))-z()*1.3);g.lineTo(100,hor+1);g.fill();
+  for(let i=0;i<90;i++){g.globalAlpha=.3+z()*.7;g.fillStyle=z()<.5?'#ffe3ad':mischen(neon,'#ffffff',.6);const s=.14+z()*.24;g.fillRect(z()*100,hor-.5-z()*2.4,s,s)}g.globalAlpha=1}
+ g.save();g.globalCompositeOperation='screen';for(let i=0;i<26;i++){const r=12+z()*24;g.globalAlpha=foto?.04:.08;g.save();g.translate(z()*110-5,34+z()*62);g.scale(2.1,.4);g.fillStyle=rad(g,0,0,0,r,[[0,dunst],[1,dunst+'00']]);g.fillRect(-r,-r,2*r,2*r);g.restore()}g.restore();
+ // Boden: Rasen in Bahnen, die zum Betrachter hin breiter werden
+ g.save();g.beginPath();g.rect(0,hor,100,150-hor);g.clip();g.fillStyle=lin(g,0,hor,0,150,[mischen(dunst,nacht,.7),nacht]);g.fillRect(0,hor,100,60);for(let i=-14;i<14;i+=2){g.globalAlpha=.16;g.fillStyle=lin(g,0,hor,0,126,[dunst,dunst+'00']);linie(g,[50+i*4.4,hor],[50+(i+1)*4.4,hor],[50+(i+1)*15,150],[50+i*15,150]);g.fill()}g.globalAlpha=1;g.restore();
+ // Lichtkegel: jeder Mast leuchtet schräg über das Feld, klein gemalt und weich gezogen
+ const M=[[15.5,24,1],[84.5,24,-1]];
+ {const c=document.createElement('canvas');c.width=250;c.height=312;const h=c.getContext('2d');h.scale(2.5,2.5);h.globalCompositeOperation='screen';for(const[x,y,s]of M)for(let i=0;i<8;i++){const w=.12+i*.135+(z()-.5)*.05,l=112+z()*14,X=x+s*Math.sin(w)*l,Y=y+Math.cos(w)*l,br=4+z()*5,sx=x+(i-3.5)*1.9,sy=y+(i%4-1.5)*2.4;h.globalAlpha=(foto?.22:.3)+z()*.14;const f=h.createLinearGradient(sx,sy,X,Y);f.addColorStop(0,'#ffffff');f.addColorStop(.12,mischen(neon,'#ffffff',.6)+'c8');f.addColorStop(.45,dunst+'60');f.addColorStop(1,dunst+'00');h.fillStyle=f;linie(h,[sx-1.3,sy],[sx+1.3,sy],[X+br,Y],[X-br,Y]);h.fill()}
+  g.save();g.globalCompositeOperation='screen';g.drawImage(weich(c,2),-25,-31.2,150,187.2);g.restore()}
+ // Lichtflecken am Boden
+ g.save();g.globalCompositeOperation='screen';for(const x of[33,67,50]){g.save();g.translate(x,107);g.scale(1,.26);g.fillStyle=rad(g,0,0,0,40,[[0,mischen(neon,'#ffffff',.4)+'55'],[.5,dunst+'30'],[1,dunst+'00']]);g.fillRect(-42,-42,84,84);g.restore()}g.restore();
+ // Masten
+ for(const[x,y,s]of M){gitter(g,x-s*1.6,y+7,hor+13,2.9,6.6,neon,s);
+  // Fundament
+  {const X=x-s*1.6,Y=hor+13;g.fillStyle='#0c1322';linie(g,[X-5,Y+.2],[X-3.8,Y-1.4],[X+3.8,Y-1.4],[X+5,Y+.2],[X+5,Y+2],[X-5,Y+2]);g.closePath();g.fill();g.fillStyle='#2b3a58';linie(g,[X-5,Y+.2],[X-3.8,Y-1.4],[X+3.8,Y-1.4],[X+5,Y+.2]);g.closePath();g.fill();g.strokeStyle=mischen(neon,'#ffffff',.4)+'90';g.lineWidth=.14;linie(g,[X-5,Y+.2],[X+5,Y+.2]);g.stroke()}
+  // Leiter
+  g.strokeStyle='#4a5c80';g.lineWidth=.14;const X=t=>x-s*1.6+s*(.4+t*.7);for(let Y=y+13;Y<hor+12;Y+=1.1){const t=(Y-y)/(hor-y);linie(g,[X(t)-.45,Y],[X(t)+.45,Y]);g.stroke()}
+  // Ausleger unter dem Kopf
+  g.strokeStyle='#2b3a58';g.lineWidth=.8;for(const d of[-6.5,6.5]){linie(g,[x-s*1.6,y+16.5],[x+d,y+9]);g.stroke()}g.lineWidth=.2;g.strokeStyle='#8fa3c8';for(const d of[-6.5,6.5]){linie(g,[x-s*1.6,y+16.1],[x+d,y+8.6]);g.stroke()}}
+ // Ergebnis zwischen den Masten: massive Ziffern mit Tiefe und Lichtkante, das Stadion steht davor
+ if(k.tore){const o={f:ENG,w:800,lage:'center',breite:60},y=62.5,gr=39;g.save();schatten(g,neon,6);T(g,k.tore,50,y,gr,{...o,fuell:mischen(neon,nacht,.6),rand:mischen(neon,nacht,.6),dicke:.5});g.restore();
+  for(let i=9;i>0;i--)T(g,k.tore,50,y+i*.2,gr,{...o,fuell:mischen(neon,nacht,.42+i*.045),rand:mischen(neon,nacht,.42+i*.045),dicke:.35});
+  T(g,k.tore,50,y,gr,{...o,fuell:'#ffffff',rand:neon,dicke:.5});T(g,k.tore,50,y,gr,{...o,fuell:lin(g,0,y-28,0,y+1,[[0,'#ffffff'],[.45,'#ffffff'],[.75,mischen(neon,'#ffffff',.72)],[1,mischen(neon,'#ffffff',.36)]])})}
+ // Köpfe über allem Dunst, dann Blendung
+ for(const[x,y,s]of M){g.save();g.translate(x,y);mastkopf(g,neon,s);g.restore()}
+ g.save();g.globalCompositeOperation='screen';for(const[x,y]of M){g.fillStyle=rad(g,x,y,0,33,[[0,mischen(neon,'#ffffff',.6)+'78'],[.25,neon+'4c'],[.6,dunst+'1c'],[1,dunst+'00']]);g.fillRect(x-34,y-34,68,68);
+  for(let r=0;r<ZE;r++)for(let c=0;c<SP;c++){const X=x+(c-(SP-1)/2)*LP,Y=y+(r-(ZE-1)/2)*LP+(X-x)*.13*(x<50?1:-1);g.fillStyle=rad(g,X,Y,0,3.1,[[0,'#ffffffd0'],[.4,mischen(neon,'#ffffff',.5)+'48'],[1,neon+'00']]);g.fillRect(X-3.2,Y-3.2,6.4,6.4)}
+  for(const[l,d,w]of[[30,.34,0],[17,.26,Math.PI/2],[13,.18,.72],[13,.18,-.72]]){g.save();g.translate(x,y);g.rotate(w);g.scale(l,d);g.fillStyle=rad(g,0,0,0,1,[[0,'#ffffffd8'],[.25,mischen(neon,'#ffffff',.6)+'70'],[1,neon+'00']]);g.fillRect(-1,-1,2,2);g.restore()}}g.restore();
+ // Stadion bei Nacht
+ const b=passt(k,k.tore?foto?74:84:92,k.tore?foto?43:47:64),B=nachtbau(g,k,v,b,neon,nacht),x=50-B.b/2,y=108-B.h;
+ g.save();g.globalAlpha=.75;g.translate(50,102.5);g.scale(1,.24);g.fillStyle=rad(g,0,0,B.b*.2,B.b*.56,[[0,'#000000'],[1,'#00000000']]);g.fillRect(-60,-60,120,120);g.restore();
+ g.save();g.globalCompositeOperation='screen';g.globalAlpha=.85;schein(g,weich(B.c,Math.max(4,q*1.2)),x,y,B.b,B.h);g.restore();
+ held(g,B,x,y,mischen(neon,nacht,.25),.22);
+ g.save();g.globalCompositeOperation='screen';g.globalAlpha=.3;schein(g,weich(B.l,Math.max(4,q*.8)),x,y,B.b,B.h);g.globalAlpha=.4;schein(g,weich(B.l,Math.max(8,q*3.2)),x,y,B.b,B.h);
+ // Mücken und Staub im Licht
+ for(let i=0;i<150;i++){const m=M[i%2],w=.1+z()*1.05,l=14+z()*78,X=m[0]+m[2]*Math.sin(w)*l,Y=m[1]+Math.cos(w)*l,r=.08+z()*z()*.34;g.globalAlpha=.2+z()*.6;g.fillStyle=z()<.65?'#ffffff':mischen(neon,'#ffffff',.4);g.beginPath();g.arc(X,Y,r,0,TAU);g.fill()}g.restore();
+ // Schrift
+ g.fillStyle=lin(g,0,0,0,13,[nacht+'c0',nacht+'00']);g.fillRect(0,0,100,13);g.fillStyle=lin(g,0,106,0,122,[nacht+'00',nacht+'e4']);g.fillRect(0,106,100,44);
+ T(g,k.stadion,7,7.6,3.6,{f:BREIT,w:750,breite:58,fuell:'#fff'});T(g,k.saison,93,7.6,3.6,{f:BREIT,w:700,lage:'right',breite:26,fuell:mischen(neon,'#ffffff',.45)});
  vereineBreit(g,k,neon);
- T(g,unterz(k),50,134.4,3.1,{w:500,lage:'center',breite:86,fuell:'#e6edf7'});fakten(g,k.fakten,7,139,86,{farbe:'#fff',leise:'#c3cee0',gr:4.2})}};
-function vereineBreit(g,k,neon){const n=[k.heim.kurz,k.gast.kurz],m=()=>n.map(t=>g.measureText(t).width),setz=q=>g.font=`820 ${q}px ${BREIT}${ERSATZ}`;setz(8);let[a,b]=m(),q=8*Math.min(1,81/(a+b));setz(q);[a,b]=m();const x=50-(a+b+5)/2,o={f:BREIT,w:820,fuell:'#fff'};T(g,n[0],x,126.6,q,o);T(g,n[1],x+a+5,126.6,q,o);g.save();schatten(g,neon,1.6);g.strokeStyle=neon;g.lineWidth=.7;linie(g,[x+a+3.6,119.8],[x+a+1.3,127.6]);g.stroke();g.restore()}
+ g.strokeStyle=lin(g,10,0,90,0,[neon+'00',neon,'#ffffff',neon,neon+'00']);g.lineWidth=.3;linie(g,[10,130.2],[90,130.2]);g.stroke();
+ T(g,unterz(k),50,135,3.1,{w:550,lage:'center',breite:86,fuell:'#ffffffe8'});fakten(g,k.fakten,7,139.6,86,{farbe:'#fff',leise:mischen(neon,'#ffffff',.6),gr:4.2})}};
+function vereineBreit(g,k,neon){const n=[k.heim.kurz,k.gast.kurz],m=()=>n.map(t=>g.measureText(t).width),setz=q=>g.font=`850 ${q}px ${BREIT}${ERSATZ}`;setz(9.5);let[a,b]=m(),q=9.5*Math.min(1,82/(a+b));setz(q);[a,b]=m();const x=50-(a+b+5)/2,Y=125.6,o={f:BREIT,w:850,fuell:lin(g,0,Y-q*.72,0,Y,['#ffffff','#ffffff',mischen(neon,'#ffffff',.6)])};T(g,n[0],x,Y,q,o);T(g,n[1],x+a+5,Y,q,o);g.save();schatten(g,neon,1.8);g.strokeStyle=neon;g.lineWidth=.8;linie(g,[x+a+3.6,Y-7],[x+a+1.3,Y+1]);g.stroke();g.restore()}
 
 /* ---------- Regennacht ---------- */
 // Das Ergebnis ist selbst die Lampenbank: Strahler an zwei Gittermasten, darunter das Stadion bei Nacht im Regen auf nassem Boden
