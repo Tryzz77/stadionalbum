@@ -170,7 +170,7 @@ function vStadion(id){
 // ---------- Karte ----------
 const DE=[606,781,206,262],EU=[290,610,820,740];let sicht=null,wahl='',setzId='';
 function vKarte(){
- app.innerHTML=`<div id="land" class="see"><svg aria-hidden="true"><g style="fill:light-dark(#f3f5f6,#1b1f22);stroke:light-dark(#c3cad0,#343a40)" stroke-width=".8">${KARTE.eu.map(d=>`<path vector-effect="non-scaling-stroke" d="${d}"/>`).join('')}<path vector-effect="non-scaling-stroke" style="fill:light-dark(#fff,#262b2f);stroke:light-dark(#8a949c,#596169)" d="${KARTE.de}"/></g></svg><div id="pins" role="group" aria-label="Landkarte mit Stadien"></div><div class="kk"><h1>${setzId?'Tippe auf den Ort':'Karte'}</h1>${setzId?`<p>${esc(stadion(setzId).name)} wird dort gesetzt.</p>`:sammelChips()}</div><div class="kz"><button class="rund txt" data-do="sicht" data-w="${SP.eu?'de':'eu'}">${SP.eu?'Deutschland':'Europa'}</button><button class="rund" style="justify-self:end" data-do="nah" data-w=".6" aria-label="Näher">+</button><button class="rund" style="justify-self:end" data-do="nah" data-w="1.65" aria-label="Weiter weg">−</button></div><div class="kd"></div></div>`;
+ app.innerHTML=`<div id="land" class="see"><svg aria-hidden="true"><g class="lg">${KARTE.eu.map(d=>`<path d="${d}"/>`).join('')}<path class="de" d="${KARTE.de}"/></g><g class="lw"><path class="seen" d="${LANDKARTE.seen}"/><path class="fern" d="${LANDKARTE.fern}"/><path class="bach" d="${LANDKARTE.baeche}"/><path class="fluss" d="${LANDKARTE.fluesse}"/></g><path class="laender" d="${LANDKARTE.laender}"/><path class="rand" d="${KARTE.de}"/></svg><div id="orte" aria-hidden="true"></div><div id="pins" role="group" aria-label="Landkarte mit Stadien"></div><div class="kk"><h1>${setzId?'Tippe auf den Ort':'Karte'}</h1>${setzId?`<p>${esc(stadion(setzId).name)} wird dort gesetzt.</p>`:sammelChips()}</div><div class="kz"><button class="rund txt" data-do="sicht" data-w="${SP.eu?'de':'eu'}">${SP.eu?'Deutschland':'Europa'}</button><button class="rund" style="justify-self:end" data-do="nah" data-w=".6" aria-label="Näher">+</button><button class="rund" style="justify-self:end" data-do="nah" data-w="1.65" aria-label="Weiter weg">−</button></div><div class="kd"></div></div>`;
  const feld=$('#pins');if(!sicht)sicht=[...DE];
  const P=new Map();let bewegt=0;
  const pt=(X,Y)=>{const r=feld.getBoundingClientRect(),m=mass();return[(X-r.left)*m.k+m.x,(Y-r.top)*m.k+m.y]};
@@ -185,7 +185,7 @@ function vKarte(){
   if(setzId){const id=setzId;setzId='';speicher('stadien',id,{...orte[id],x:+p[0].toFixed(2),y:+p[1].toFixed(2)}).then(ok=>{if(ok)sag('Stadion ist auf der Karte.');zeig()});return}
   const r=feld.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;let n='',d0=1;for(const q of pins){const d=Math.hypot(q.px-X,q.py-Y)/Math.max(24,q.t>.5?q.w*.5:0)-(q.da?.1:0);if(d<d0){d0=d;n=q.id}}wahl=n;male()};
  feld.onwheel=e=>{e.preventDefault();cancelAnimationFrame(flug);zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.0024),anker(pt(e.clientX,e.clientY)));bewege()};
- pins=[];male()}
+ pins=[];orteBau();male()}
 function mass(){const r=$('#land').getBoundingClientRect(),flach=r.height<520,ob=flach?112:setzId?100:150,un=flach?70:90,k=Math.max(sicht[2]/r.width,sicht[3]/Math.max(120,r.height-ob-un));return{k,x:sicht[0]-(r.width*k-sicht[2])/2,y:sicht[1]-ob*k-((r.height-ob-un)*k-sicht[3])/2,w:r.width*k,h:r.height*k}}
 function zoom(f,c){const n=Math.min(1100,Math.max(3.5,sicht[2]*f));f=n/sicht[2];c=c||[sicht[0]+sicht[2]/2,sicht[1]+sicht[3]/2];sicht=[c[0]-(c[0]-sicht[0])*f,c[1]-(c[1]-sicht[1])*f,sicht[2]*f,sicht[3]*f]}
 // Liegt beim Zoomen ein Stadion nah an den Fingern, bleibt genau dieses stehen und läuft nicht aus dem Bild
@@ -221,6 +221,7 @@ function setze(laeuft){
  sicht[0]=Math.min(1250,Math.max(150,sicht[0]));sicht[1]=Math.min(1450,Math.max(250,sicht[1]));
  const m=mass(),W=m.w/m.k,H=m.h/m.k;$('#land svg').setAttribute('viewBox',`${m.x} ${m.y} ${m.w} ${m.h}`);
  for(const q of pins){q.px=(q.x-m.x)/m.k;q.py=(q.y-m.y)/m.k}
+ orteSetzen(m,laeuft);
  const B=pins.filter(q=>q.da);for(let n=0;n<6;n++)for(let i=0;i<B.length;i++)for(let j=0;j<i;j++){const a=B[i],b=B[j];let dx=a.px-b.px,dy=a.py-b.py,d=Math.hypot(dx,dy);if(d<17){if(d<.01){dx=d=1;dy=0}const e=(17-d)/2/d;a.px+=dx*e;a.py+=dy*e;b.px-=dx*e;b.py-=dy*e}}
  for(const q of pins){
   q.w=Math.min(150,9.5/m.k,q.nah*.94/m.k);q.t=setzId?0:Math.min(1,Math.max(0,(q.w-42)/12));const sichtbar=q.px>-90&&q.px<W+90&&q.py>-90&&q.py<H+90;
@@ -233,6 +234,22 @@ function setze(laeuft){
 const mittig=l=>l==='unten'||l==='ueber',oberkante=(q,l)=>(l==='unten'?q.w*(q.hoch||.7)/2+3:-q.w*(q.hoch||.7)/2-21).toFixed(1)+'px';
 const stoss=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 const kasten=(q,lage,t)=>{const b=breite(t),y=lage==='unten'?q.py+q.w*(q.hoch||.7)/2+12:lage==='ueber'?q.py-q.w*(q.hoch||.7)/2-12:q.py,x=mittig(lage)?q.px-b/2:lage==='rechts'?q.px+13:q.px-13-b;return[x-1,y-7,x+b+1,y+7]};
+// Beschriftung der Landkarte: Bundesländer, Staaten, Städte ohne Stadion, Flüsse und Seen. Sie weichen den Stadien aus.
+// Größe des Ausschnitts (Karteneinheiten je Bildpunkt), in der jede Art zu sehen ist
+const ORT_VON={land:.13,staat:.16,stadt:0,fluss:.05,wasser:.05},ORT_BIS={land:.9,staat:3.4,stadt:.3,fluss:.34,wasser:.8};
+let orte_=[];
+function orteBau(){const f=$('#orte');orte_=LANDKARTE.orte.map(([art,name,P])=>{const e=document.createElement('span');e.className=art;e.innerHTML=(art==='stadt'?'<i></i>':'')+esc(name).replace('|','<br>');f.append(e);return{art,name,P,e,p:P[0],an:false}});for(const o of orte_){o.b=o.e.offsetWidth;o.h=o.e.offsetHeight}}
+const ortZoom=(o,k)=>k>ORT_VON[o.art]&&k<ORT_BIS[o.art];
+const ortKasten=(o,p,m)=>{const x=(p[0]-m.x)/m.k,y=(p[1]-m.y)/m.k;return o.art==='stadt'?[x-4,y-o.h/2,x+o.b+1,y+o.h/2]:[x-o.b/2-2,y-o.h/2-1,x+o.b/2+2,y+o.h/2+1]};
+function orteSetzen(m,laeuft){$('#land').dataset.stufe=m.k<.34?'nah':m.k<1?'mitte':'fern';
+ for(const o of orte_){if(!o.an)continue;if(laeuft&&!ortZoom(o,m.k)){o.an=false;o.e.classList.remove('an')}const k=ortKasten(o,o.p,m);o.e.style.transform=`translate(${(o.art==='stadt'?k[0]:k[0]+2).toFixed(1)}px,${(o.art==='stadt'?k[1]:k[1]+1).toFixed(1)}px)`}}
+// Nur in Ruhe: freie Stellen suchen. Wer schon steht und Platz hat, bleibt stehen
+function orteWaehlen(m,W,H,belegt){const Z=belegt.map(b=>b.slice(0,4)),frei=k=>k[0]>4&&k[2]<W-4&&k[1]>4&&k[3]<H-76&&!Z.some(o=>stoss(k,o)),R={staat:0,land:1,wasser:2,fluss:3,stadt:4};
+ for(const o of [...orte_].sort((a,b)=>R[a.art]-R[b.art]||b.an-a.an)){let neu=null;
+  if(!setzId||o.art!=='fluss')if(ortZoom(o,m.k)&&!(o.art==='stadt'&&pins.some(q=>q.ort===o.name)))for(const p of o.an?[o.p,...o.P]:o.P){const k=ortKasten(o,p,m);if(frei(k)){neu=p;Z.push([k[0]-3,k[1]-2,k[2]+3,k[3]+2]);break}}
+  if(neu&&(!o.an||neu!==o.p)&&o.an){o.an=false;o.e.classList.remove('an');clearTimeout(o.t);o.t=setTimeout(()=>{if($('#pins'))namen()},180);continue}
+  o.an=!!neu;if(neu)o.p=neu;o.e.classList.toggle('an',o.an)}
+ orteSetzen(m)}
 // Verteilt die Namen neu, sobald die Karte ruht. Die bisherige Seite hat Vorrang
 function namen(){
  const m=mass(),W=m.w/m.k,H=m.h/m.k,nah=m.k<.115,belegt=pins.map(q=>{const r=q.da?9:5.5,b=q.t>.5?q.w*.36:r,h=q.t>.5?q.w*.24:r;return[q.px-b,q.py-h,q.px+b,q.py+h,q]}),orteDa=new Set(),O=$('#pins').getBoundingClientRect();
@@ -246,7 +263,7 @@ function namen(){
   if(neu===q.lage&&text===q.text||!neu&&!q.lage){if(neu)q.s.classList.add('an');continue}
   const setz=()=>{q.wechsel=0;q.s.textContent=q.text=text;q.lage=neu;q.s.className=neu?neu+' an':'';q.s.style.top=mittig(neu)?oberkante(q,neu):''};
   clearTimeout(q.wechsel);if(q.lage&&q.s.classList.contains('an')){q.s.classList.remove('an');q.wechsel=setTimeout(setz,130)}else setz()}
-}
+ orteWaehlen(m,W,H,belegt)}
 addEventListener('resize',()=>{if($('#pins')){setze();namen()}});
 
 // ---------- Tabelle ----------

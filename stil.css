@@ -81,6 +81,17 @@ svg{display:block}
 body.landkarte main{padding:0;overflow:hidden}
 #land{position:absolute;inset:0;overflow:hidden}
 #land>svg{width:100%;height:100%}
+#land>svg path{vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.lg{fill:light-dark(#f1f3f4,#181b1e);stroke:light-dark(#bcc4ca,#353b41);stroke-width:.8}.lg .de{fill:light-dark(#fff,#262b2f);stroke:none}
+.lw path{fill:none;stroke:light-dark(#a9c6d8,#3a5668);stroke-width:1.2}.lw .seen{fill:light-dark(#cfe0ea,#1c2c36);stroke-width:.6}.lw .bach{stroke-width:.8;opacity:0;transition:opacity .25s}
+.laender{fill:none;stroke:light-dark(#a3acb4,#525a62);stroke-width:.9}.rand{fill:none;stroke:light-dark(#7a858e,#6c757e);stroke-width:1.3}
+#land[data-stufe=nah] .bach{opacity:1}#land[data-stufe=nah] .fluss{stroke-width:1.8}#land[data-stufe=nah] .laender{stroke-width:1.3}
+#land[data-stufe=fern] .laender{stroke-width:.5;opacity:.6}#land[data-stufe=fern] .lw path{stroke-width:.6}
+#orte{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#orte span{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;opacity:0;transition:opacity .16s;font:600 11px/13px Archivo,Arial,sans-serif;color:light-dark(#69737c,#8f99a2);--hof:light-dark(#fff,#262b2f);text-shadow:0 0 2px var(--hof),0 0 3px var(--hof)}#orte .an{opacity:1}
+#orte .land{letter-spacing:.05em}#orte .staat{--hof:light-dark(#f1f3f4,#181b1e);font-size:12px;font-weight:500;color:light-dark(#707a83,#818b94)}
+#orte .fluss,#orte .wasser{font-style:italic;font-weight:500;color:light-dark(#3f7595,#7fa9c2)}#orte .wasser{text-shadow:none}
+#orte .stadt{font-size:12px;line-height:16px;font-weight:450}#orte .stadt i{display:inline-block;width:5px;height:5px;margin:0 5px 2px 1px;background:currentColor;border-radius:1px}
 #pins{position:absolute;inset:0;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .see{background:light-dark(#dfe5e9,#0b0d0f)}
 .kk{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 22px);pointer-events:none}
