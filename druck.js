@@ -1,8 +1,8 @@
-/* Sammelkarten 10 × 15 cm: Foto, Ticket und Spielinfos in einem druckfertigen Bild, in fünf Designs. Alle Maße in Millimetern. */
+/* Sammelkarten 10 × 15 cm: Foto, Ticket und Spielinfos in einem druckfertigen Bild, in fünf Designs, sieben weitere in edition.js. Alle Maße in Millimetern. */
 const Druck=(()=>{
 const PX=24; // 24 Pixel je mm, das sind 610 dpi
 const ENG="'Archivo Schmal'",NORMAL='Archivo',ERSATZ=",'Helvetica Neue',Arial,sans-serif";
-const laden=()=>Promise.all([`680 20px ${ENG}`,`600 20px ${NORMAL}`,`450 20px ${NORMAL}`].map(f=>document.fonts.load(f,'Äg0:')));
+const laden=()=>Promise.all([`680 20px ${ENG}`,`600 20px ${NORMAL}`,`450 20px ${NORMAL}`,"800 20px 'Archivo Breit'",'20px Caprasimo'].map(f=>document.fonts.load(f,'Äg0:')));
 const schrift=(g,gr,fett,eng)=>{g.font=`${fett} ${gr}px ${eng?ENG:NORMAL}${ERSATZ}`};
 // Schreibt Text und verkleinert ihn, bis er in die Breite passt; gibt die Breite zurück. lage: links, rechts oder mitte
 function text(g,t,x,y,gr,{breite=999,fett=600,eng=false,lage='links',deck=1}={}){
@@ -90,4 +90,4 @@ async function mitMass(b){const u=new Uint8Array(await b.arrayBuffer()),d=Math.r
  if(u[2]===0xFF&&u[3]===0xE0&&u[6]===0x4A&&u[7]===0x46){u[13]=1;u[14]=u[16]=d>>8;u[15]=u[17]=d&255;return new Blob([u],{type:'image/jpeg'})}
  const j=new Uint8Array([0xFF,0xD8,0xFF,0xE0,0,16,0x4A,0x46,0x49,0x46,0,1,1,1,d>>8,d&255,d>>8,d&255,0,0]);return new Blob([j,u.subarray(2)],{type:'image/jpeg'})}
 async function datei(art,k,foto,a,name){const c=document.createElement('canvas');malen(c,DESIGNS[art].b*PX,art,k,foto,a);const b=await new Promise(f=>c.toBlob(f,'image/jpeg',.93));c.width=c.height=0;if(!b)throw new Error('Bild');return new File([await mitMass(b)],name,{type:'image/jpeg'})}
-return{laden,malen,datei,ausschnitt,DESIGNS}})();
+return{helfer:{NORMAL,ENG,ERSATZ,feld,wellen,streif,vereine,bild},laden,malen,datei,ausschnitt,DESIGNS}})();

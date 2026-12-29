@@ -115,36 +115,43 @@ function vBesuch(id){
 // ---------- Sammelkarten 10 × 15 cm ----------
 let DK=null;
 // Zuletzt gewähltes Design je Besuch, für neue Besuche das letzte überhaupt
-const wahlDesign={lies(id){let m={};try{m=JSON.parse(localStorage.getItem('stadionalbum-karten'))||{}}catch(e){}const d=m[id]||m.letztes;return Druck.DESIGNS[d]?d:'sammelbild'},
+// Schalker Siege zählen auch nach Elfmeterschießen
+const schalkeSieg=b=>{const m=/^(\d+):(\d+)/.exec(b.tore||'');if(!m)return false;let d=m[1]-m[2];if(!d){const e=/(\d+):(\d+)\s*(i\.?\s*E|n\.?\s*E|Elf)/i.exec(b.zusatz||'');if(e)d=e[1]-e[2]}return d>0&&verein(b.heim)===VEREINE.s04||d<0&&verein(b.gast)===VEREINE.s04};
+const designs=k=>Object.entries(Druck.DESIGNS).filter(([,d])=>!d.nur||d.nur(k));
+const wahlDesign={lies(id,k){let m={};try{m=JSON.parse(localStorage.getItem('stadionalbum-karten'))||{}}catch(e){}const d=m[id]||(k.siegNr?'koenigsblau':m.letztes);return designs(k).some(([n])=>n===d)?d:'sammelbild'},
  merke(id,d){try{const m=JSON.parse(localStorage.getItem('stadionalbum-karten'))||{};localStorage.setItem('stadionalbum-karten',JSON.stringify({...m,[id]:d,letztes:d}))}catch(e){}}};
 function vDruck(id){
  const b=alle().find(x=>x.id===id);if(!b||!war(b))return vBesuch(id);
  const f=b.fotos||[],s=stadion(b.stadion);
- if(DK?.id!==id)DK={id,art:wahlDesign.lies(id),foto:f.length?0:-1,a:{x:.5,y:.5,zoom:1},bild:null,datei:null,lauf:0};
+ if(DK?.id!==id)DK={id,art:'',foto:f.length?0:-1,a:{x:.5,y:.5,zoom:1},bild:null,datei:null,lauf:0};
  if(DK.foto>=f.length)DK.foto=f.length-1;
  DK.k={heim:verein(b.heim),gast:verein(b.gast),tore:b.tore||'',tag:datum(b.datum,1)+(b.zeit?`, ${b.zeit} Uhr`:''),datum:datum(b.datum,1).replace(/^\D+, /,''),zeit:b.zeit||'',saison:b.datum?saison(b.datum):'',wettbewerb:b.wettbewerb||'',stadion:s.name,ort:s.ort||'',bau:{...s,id:b.stadion},
   fakten:[['Block',b.block],['Reihe',b.reihe],['Platz',b.platz],['Halbzeit',b.hz],['Ende',b.zusatz],['Zuschauer',b.zuschauer?Number(b.zuschauer).toLocaleString('de-DE'):'']].filter(x=>x[1]).map(([n,w])=>[n,String(w)])};
+ const vorher=alle().filter(x=>war(x)&&(x===b||(x.datum+(x.zeit||'')).localeCompare(b.datum+(b.zeit||''))<0));DK.k.nr=vorher.length;DK.k.siegNr=schalkeSieg(b)?vorher.filter(schalkeSieg).length:0;DK.k.auswaerts=verein(b.heim)!==VEREINE.s04;
+ if(!designs(DK.k).some(([n])=>n===DK.art))DK.art=wahlDesign.lies(id,DK.k);
  DK.name=`Stadionalbum ${b.datum} ${DK.k.heim.kurz} ${DK.k.gast.kurz}`.replace(/[^\wäöüÄÖÜß -]/g,'')+'.jpg';
  app.innerHTML=`<div class="leiste"><button class="rund" data-do="zurueck" data-w="besuch-${esc(id)}" aria-label="Zurück">${ic('zurueck')}</button></div><h1 style="margin-bottom:14px">Sammelkarte</h1>
  <canvas id="druck" role="img" aria-label="Vorschau der Karte: ${esc(DK.k.heim.kurz)} gegen ${esc(DK.k.gast.kurz)}"></canvas>
- <h2 class="wt">Design</h2><div class="reihe designs">${Object.entries(Druck.DESIGNS).map(([n,d])=>`<button data-do="design" data-w="${n}" aria-pressed="${DK.art===n}"><canvas data-mini="${n}" width="${d.b}" height="${d.h}"></canvas><span>${d.name}</span></button>`).join('')}</div>
+ <h2 class="wt">Design</h2><div class="reihe designs">${designs(DK.k).map(([n,d])=>`<button data-do="design" data-w="${n}" aria-pressed="${DK.art===n}"><canvas data-mini="${n}" width="${d.b}" height="${d.h}"></canvas><span>${d.name}</span></button>`).join('')}</div>
  ${f.length?`<h2 class="wt">Foto</h2><div class="wahlfotos">${f.map((x,i)=>`<button data-do="druckfoto" data-w="${i}" aria-pressed="${DK.foto===i}" aria-label="Foto ${i+1}">${img(x,1)}</button>`).join('')}<button data-do="druckfoto" data-w="-1" aria-pressed="${DK.foto<0}">Nur Stadion</button></div>
  <div id="regler"${DK.foto<0?' hidden':''}><label for="dzoom">Foto auf der Karte verschieben, hier vergrößern<input id="dzoom" type="range" min="1" max="3" step="0.02" value="${DK.a.zoom}"></label></div>`:`<p class="mut" style="margin:14px 0 0">Mit einem Foto vom Spiel wird die Karte noch persönlicher. Du kannst es beim Besuch unter „Bearbeiten“ hinzufügen.</p>`}
  <p class="mut kl" style="margin:14px 0 0">Tippe nach „Sichern oder drucken“ auf „Bild sichern“, um die Karte in deinen Fotos abzulegen, oder auf „Drucken“. Das Bild hat genau das Format 10 × 15 cm.</p>
  <button class="knopf" id="druckgeben" data-do="druckgeben">Sichern oder drucken</button>`;
- zieh($('#druck'));DK.geladen=druckBild()}
+ zieh($('#druck'));mitteln($('.designs'));DK.geladen=druckBild()}
 async function druckBild(){const d=DK,b=alle().find(x=>x.id===d.id),n=++d.lauf;d.bild=d.datei=d.fertig=null;clearTimeout(d.uhr);
  try{await Druck.laden();if(d.foto>=0&&b.fotos[d.foto]){const i=new Image();i.src=blob(b.fotos[d.foto].id);await i.decode();if(n!==d.lauf)return;d.bild=i}}catch(e){if(n!==d.lauf)return;d.foto=-1;sag('Das Foto ließ sich nicht laden.');if(DK===d&&$('#druck'))return zeig()}
  if(DK===d&&n===d.lauf){druckMalen();druckMinis()}}
-// Vorschau sofort, die große Druckdatei erst in Ruhe: so liegt sie beim Tippen schon bereit
-function druckMalen(){const c=$('#druck'),d=DK;if(!c)return;const D=Druck.DESIGNS[d.art];c.style.setProperty('--r',D.h/D.b);c.style.touchAction=d.bild?'none':'auto';Druck.malen(c,D.b*8,d.art,d.k,d.bild,d.a);d.datei=d.fertig=null;clearTimeout(d.uhr);d.uhr=setTimeout(()=>druckDatei(d),350)}
-function druckMinis(){for(const c of app.querySelectorAll('[data-mini]'))Druck.malen(c,Druck.DESIGNS[c.dataset.mini].b*2.4,c.dataset.mini,DK.k,DK.bild,DK.a)}
+// Beim Schieben grob (grob = 1), in Ruhe scharf. Vorschau sofort, die große Druckdatei erst in Ruhe: so liegt sie beim Tippen schon bereit
+function druckMalen(grob){const c=$('#druck'),d=DK;if(!c)return;const D=Druck.DESIGNS[d.art];c.style.setProperty('--r',D.h/D.b);c.style.touchAction=d.bild?'none':'auto';Druck.malen(c,D.b*(grob===1?4:8),d.art,d.k,d.bild,d.a);d.datei=d.fertig=null;clearTimeout(d.uhr);if(grob!==1)d.uhr=setTimeout(()=>druckDatei(d),350);else d.uhr=setTimeout(druckMalen,220)}
+// Kleine Vorschauen nacheinander, die sichtbaren zuerst, damit die Seite dabei bedienbar bleibt
+let miniLauf=0;function druckMinis(){const n=++miniLauf,R=$('.designs');if(!R)return;const m=R.scrollLeft+R.clientWidth/2,L=[...R.querySelectorAll('[data-mini]')].sort((a,b)=>Math.abs(a.parentNode.offsetLeft-m)-Math.abs(b.parentNode.offsetLeft-m));
+ const s=()=>{const c=L.shift();if(!c||n!==miniLauf||!c.isConnected)return;Druck.malen(c,Druck.DESIGNS[c.dataset.mini].b*2.4,c.dataset.mini,DK.k,DK.bild,DK.a);setTimeout(s)};s()}
 function druckDatei(d){clearTimeout(d.uhr);if(d.datei)return d.datei;const p=d.datei=Druck.datei(d.art,d.k,d.bild,{...d.a},d.name);p.then(f=>{if(d.datei===p)d.fertig=f},()=>{if(d.datei===p)d.datei=null});return p}
 function zieh(c){let p=null,r=0;const D=()=>Druck.DESIGNS[DK.art];
  c.onpointerdown=e=>{if(!DK.bild)return;const q=D().b/c.clientWidth,x=e.offsetX*q,y=e.offsetY*q,[X,Y,B,H]=D().foto;if(x<X||x>X+B||y<Y||y>Y+H)return;p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
  c.onpointermove=e=>{if(!p||!DK.bild)return;const q=D().b/c.clientWidth,F=D().foto,m=Druck.ausschnitt(DK.bild,DK.a,F),a=DK.a,um=(w,d,frei)=>frei<-.01?Math.min(1,Math.max(0,w+d*q/frei)):w;
-  a.x=um(a.x,e.clientX-p[0],F[2]-m.b);a.y=um(a.y,e.clientY-p[1],F[3]-m.h);p=[e.clientX,e.clientY];cancelAnimationFrame(r);r=requestAnimationFrame(druckMalen)};
- c.onpointerup=c.onpointercancel=()=>{if(p)druckMinis();p=null}}
+  a.x=um(a.x,e.clientX-p[0],F[2]-m.b);a.y=um(a.y,e.clientY-p[1],F[3]-m.h);p=[e.clientX,e.clientY];cancelAnimationFrame(r);r=requestAnimationFrame(()=>druckMalen(1))};
+ c.onpointerup=c.onpointercancel=()=>{if(p){cancelAnimationFrame(r);druckMalen();druckMinis()}p=null}}
 
 // ---------- Stadien ----------
 const sammlung=()=>SP.col==='meine'?{name:'Meine Stadien',stadien:stadien().filter(besucht)}:SAMMLUNGEN.find(s=>s.id===SP.col);
@@ -403,7 +410,7 @@ const TUN={
  fotoweg(w){const f=F.fotos.splice(+w,1)[0];F.weg.push(f.id,f.t);F.geaendert=1;dateien()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-geh],[data-do]');if(b){if(b.dataset.geh){if(b.dataset.geh===wo&&b.closest('#nav')){app.scrollTo({top:0,behavior:'smooth'});return}if(F&&!wo.startsWith('bearbeiten')&&!b.dataset.geh.startsWith('eintragen'))F=F.geaendert?F:null;geh(b.dataset.geh)}else TUN[b.dataset.do]?.(b.dataset.w)}else if(e.target.closest('#gross img'))$('#gross').classList.toggle('nah')});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;if(f.dataset.form==='besuch')sichern();else if(f.dataset.form==='stadion'){const d=Object.fromEntries(new FormData(f)),id=neueId();if(!d.name.trim())return;if(await speicher('stadien',id,{name:d.name.trim(),ort:d.ort.trim(),plaetze:d.plaetze.replace(/\D/g,'')})){sag('Stadion gespeichert.');geh('stadion-'+id,1)}}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='dzoom'){DK.a.zoom=+t.value;return druckMalen()}if(t.id==='suche'){F.suche=t.value;clearTimeout(suchT);suchT=setTimeout(suche,160)}else if(F&&t.name&&t.closest('[data-form=besuch]')){F[t.name]=t.value;F.geaendert=1}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dzoom'){DK.a.zoom=+t.value;return druckMalen(1)}if(t.id==='suche'){F.suche=t.value;clearTimeout(suchT);suchT=setTimeout(suche,160)}else if(F&&t.name&&t.closest('[data-form=besuch]')){F[t.name]=t.value;F.geaendert=1}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.datei)datei(t);
  else if(t.id==='mein'){const v=t.value;if(!db)return sag('Der Speicher auf diesem Gerät ist gerade nicht verfügbar. Bitte öffne die App neu.');try{await db.doc('einstellungen/ich').set({verein:v});ich={verein:v};zeig()}catch(x){sag(fehlertext(x))}}
  else if(t.name==='stadion'&&F){const n=$('#neuort'),a=t.value==='+';n.hidden=!a;n.style.display=a?'':'none'}

@@ -1,6 +1,8 @@
 @font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 /* Dieselbe Schrift, fest auf schmal gestellt: Leinwände kennen font-stretch nicht überall */
 @font-face{font-family:'Archivo Schmal';src:url(fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:78%;font-display:swap}
+@font-face{font-family:'Archivo Breit';src:url(fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:125%;font-display:swap}
+@font-face{font-family:Caprasimo;src:url(fonts/caprasimo.woff2) format('woff2');font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#eef0f1,#0f1113);--fl:light-dark(#fff,#1a1d20);--ink:light-dark(#15181b,#f0f2f3);--mut:light-dark(#565e66,#a3abb2);--lin:light-dark(#d5d9dc,#30353a);--leer:light-dark(#8d959c,#6d757c);--rot:light-dark(#a51a22,#ff8f8f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}

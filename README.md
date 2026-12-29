@@ -23,10 +23,11 @@ Settings, Pages, „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
 - `daten.js`, `data/spiele.json`: Vereine, Stadien, Spiele
 - `stadien.js`, `modelle.js`, `veltins.js`, `zeichnen.js`: Stadionzeichnungen
 - `landkarte.js`: Bundesländer, Flüsse, Seen und Orte der Karte
-- `druck.js`: Sammelkarten 10 × 15 cm in fünf Designs als druckfertiges Bild
+- `druck.js`: Sammelkarten 10 × 15 cm als druckfertiges Bild
+- `edition.js`: sieben besondere Designs dafür, Königsblau nur bei Schalke-Siegen
 - `sw.js`: Offline-Betrieb. Bei einer neuen Datei `FILES` ergänzen und die Zahl in `CACHE` erhöhen
 - `tests/ablauf.js`: Ablauftest mit Playwright
 
 ## Quellen
 
-Landkarte: [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei). Spieldaten: [openfootball](https://github.com/openfootball). Tabelle: [OpenLigaDB](https://www.openligadb.de), ersatzweise `data/tabelle.json`. Schrift: Archivo (SIL Open Font License, `fonts/OFL.txt`). PDF-Anzeige: PDF.js (Apache License 2.0).
+Landkarte: [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei). Spieldaten: [openfootball](https://github.com/openfootball). Tabelle: [OpenLigaDB](https://www.openligadb.de), ersatzweise `data/tabelle.json`. Schriften: Archivo und Caprasimo (SIL Open Font License, `fonts/OFL.txt`, `fonts/Caprasimo-OFL.txt`). PDF-Anzeige: PDF.js (Apache License 2.0).
